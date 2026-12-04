@@ -79,6 +79,8 @@ npm run dev
 
 ## Engineering and governance documentation
 
+- [Privacy-safe observability design, rounds 236–241](docs/privacy-safe-observability.md) — design only; runtime telemetry is not implemented.
+
 - [Technology expansion catalogue — 144 entries](docs/technology-expansion-catalogue-143-199.md)
 - [Rounds 143–199 technology delivery plan](docs/rounds-143-199-technology-delivery-plan.md)
 - [Rounds 200–250 platform plan](docs/rounds-200-250-platform-plan.md)
