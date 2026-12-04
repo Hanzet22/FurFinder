@@ -43,6 +43,7 @@ Turn the existing public-directory web/PWA foundation into a more testable, docu
 A round is implemented only when the relevant code/config exists. It is tested only when the relevant automated checks pass. Preview-verified requires an exact-head deployment and recorded manual checks. Production approval remains a separate explicit decision.
 
 ## Current implementation status
+- Added: privacy-safe observability design for rounds 236–241, covering request-scoped correlation, structured server events, bounded HTTP metrics, redaction tests, retention and access controls. Documentation only; no runtime telemetry, exporter, database changes or visitor tracking.
 
 - Implemented: OpenAPI 3.1.1 contract and regression tests (rounds 200–205).
 - Implemented: existing typed directory client and filter-aware cursor pagination reviewed; added explicit offline awareness and retry actions for list and detail failures (rounds 206–217).
