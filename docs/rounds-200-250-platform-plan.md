@@ -43,15 +43,18 @@ Turn the existing public-directory web/PWA foundation into a more testable, docu
 A round is implemented only when the relevant code/config exists. It is tested only when the relevant automated checks pass. Preview-verified requires an exact-head deployment and recorded manual checks. Production approval remains a separate explicit decision.
 
 ## Current implementation status
-- Added: privacy-safe observability design for rounds 236–241, covering request-scoped correlation, structured server events, bounded HTTP metrics, redaction tests, retention and access controls. Documentation only; no runtime telemetry, exporter, database changes or visitor tracking.
 
+- Added: privacy-safe observability design for rounds 236–241, covering request-scoped correlation, structured server events, bounded HTTP metrics, redaction tests, retention and access controls. Documentation only; no runtime telemetry, exporter, database changes or visitor tracking.
+- Added: initial Flutter read-only companion foundation for rounds 242–246 under `mobile/`: HTTPS-only public API client, immutable allowlisted models, repository boundary, initial Explore loading/empty/error/retry shell, and synthetic unit tests. No direct Supabase access, credentials, write methods, profile/attendee discovery or private data.
+- Flutter CI workflow is added separately and must pass on the exact PR head before the mobile slice is considered tested. The configured API origin is intentionally not hard-coded; a real approved HTTPS API origin is required at run time.
+- Pending within mobile rounds: cursor-driven load-more UI, detail navigation, offline cache, localization, manual accessibility review, deep links and Android device smoke testing.
 - Implemented: OpenAPI 3.1.1 contract and regression tests (rounds 200–205).
 - Implemented: existing typed directory client and filter-aware cursor pagination reviewed; added explicit offline awareness and retry actions for list and detail failures (rounds 206–217).
 - Added: source-level UX contract tests for pagination, abort-signal wiring, offline events, accessible dialog states and retry controls. These are not browser E2E tests.
 - Added: service-worker lifecycle contract tests for cache version cleanup, activation, network-first navigation fallback and API/moderator exclusions. These are source-level checks, not browser offline runtime verification.
 - Added: Playwright Chromium E2E suite with synthetic fixtures for public listing/detail, offline feedback, retry recovery and an axe scan artifact. The axe scan records findings; it does not claim zero violations or WCAG conformance.
-- CI installs Chromium on Ubuntu 24.04 and runs the browser suite after unit tests and build. First attempt failed because Playwright 1.58.2 does not support the runner's Ubuntu 26.04 image; runner is now pinned to Ubuntu 24.04. Current-head CI confirmation is pending.
+- CI installs Chromium on Ubuntu 24.04 and runs the browser suite after unit tests and build. The latest exact-head PR workflow run is recorded separately; manual preview verification remains pending.
 - Added: deterministic synthetic public-listing fixture generator (1–100,000 records, seeded) using reserved example.org URLs and no personal fields; regression tests cover determinism, schema shape and bounds.
 - Added: reproducible search workload matrix and measurement protocol. Actual EXPLAIN/ANALYZE execution against isolated local/staging data remains pending under HB-23; no Supabase or production writes were made.
-- Pending: generated API client, manual keyboard/screen-reader checks, browser cache lifecycle/offline runtime tests, Flutter runtime app and telemetry SDK.
+- Pending: manual keyboard/screen-reader checks, browser cache lifecycle/offline runtime tests, Flutter runtime/device verification and telemetry SDK.
 - Deployment policy: Vercel deployment activity is paused by explicit project instruction until the full implementation and verification gate is complete.
