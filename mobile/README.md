@@ -1,0 +1,34 @@
+# FurFinder Flutter companion
+
+This is the first read-only Flutter companion foundation. It consumes the same published-only API contract as the web client and does not connect directly to Supabase.
+
+## Configure and run
+
+Set the HTTPS origin that serves the FurFinder public API:
+
+    cd mobile
+    flutter pub get
+    flutter analyze
+    flutter test
+    flutter run --dart-define=FURFINDER_API_BASE_URL=https://your-approved-furfinder-origin
+
+The origin above is a configuration example, not a claimed live deployment. No production or preview URL is assumed by the source tree.
+
+## Architecture
+
+- lib/data/directory_api_client.dart: stateless HTTPS GET client for the public list and detail routes.
+- lib/data/directory_repository.dart: repository boundary for published directory data.
+- lib/models/directory_listing.dart: immutable allowlisted public models and cursor-page envelope.
+- lib/main.dart: minimal Explore shell with loading, empty, error and retry states.
+
+## Security boundaries
+
+- Read-only public API only; no direct Supabase connection.
+- No API key, service-role key, moderator route, submission route or account credential.
+- No attendee/member search, private rosters, direct messaging, precise location, personal-data scraping or public minor profiles.
+- Rejects non-HTTPS API origins and sends only GET requests with an Accept header.
+- Models retain only the public fields in openapi/furfinder-public-v1.json.
+
+## Not implemented
+
+Cursor-driven load-more UI, detail navigation, offline caching, localization, accessibility review, report/correction flow, deep links and store packaging remain future work. This package is a development foundation, not a release candidate.
