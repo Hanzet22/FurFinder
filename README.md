@@ -30,6 +30,10 @@ The web client includes a Progressive Web App shell: a web manifest, app icon, p
 
 The public list and detail endpoints now have a machine-readable OpenAPI 3.1 contract at [openapi/furfinder-public-v1.json](openapi/furfinder-public-v1.json). The contract documents existing handlers; it does not generate them or establish live endpoint conformance.
 
+### Flutter companion foundation
+
+A read-only Flutter package now exists under [mobile/](mobile/README.md). It includes an HTTPS-only public API client, allowlisted immutable directory models, a repository boundary, an initial Explore shell, and synthetic API-client tests. Flutter CI is configured separately. The mobile app has no direct Supabase access, credentials, moderator APIs, or write methods. It is a development foundation, not a release candidate; cursor-driven pagination, detail navigation, offline caching, localization, accessibility review and device testing remain open.
+
 ## Legal, licensing and source transparency
 
 - [Attributions](ATTRIBUTIONS.md)
@@ -47,6 +51,8 @@ npm install
 npm test
 npm run dev
 ```
+
+For the Flutter companion, see [mobile/README.md](mobile/README.md).
 
 ## Project status
 
@@ -73,14 +79,14 @@ npm run dev
 - [x] PWA manifest, app icon and privacy-bounded service-worker shell cache (feature branch; exact-head preview/manual verification pending)
 - [x] Baseline security response headers (feature branch; preview response verification pending)
 - [ ] Trusted XML importer runtime
-- [ ] Distributed edge rate limiting, automated end-to-end tests, and full launch review
+- [ ] Distributed edge rate limiting and full launch review
 - [x] Versioned public directory list and detail read APIs with signed keyset cursors (feature branch; release validation remains separate)
 - [x] OpenAPI 3.1 contract for public directory v1 (feature branch; handler parity/live verification pending)
+- [x] Initial Flutter read-only companion foundation (feature branch; exact-head Flutter CI and device verification pending)
 
 ## Engineering and governance documentation
 
 - [Privacy-safe observability design, rounds 236–241](docs/privacy-safe-observability.md) — design only; runtime telemetry is not implemented.
-
 - [Technology expansion catalogue — 144 entries](docs/technology-expansion-catalogue-143-199.md)
 - [Rounds 143–199 technology delivery plan](docs/rounds-143-199-technology-delivery-plan.md)
 - [Rounds 200–250 platform plan](docs/rounds-200-250-platform-plan.md)
@@ -89,11 +95,12 @@ npm run dev
 - [Execution log, rounds 143–199](docs/rounds-143-199-execution-log.md)
 - [Global directory API implementation](docs/global-directory-api-implementation.md)
 - [Mobile companion PRD](docs/mobile-app-prd.md)
+- [Flutter companion foundation](mobile/README.md)
 - [Moderation report workflow v1](docs/moderation-report-workflow.md) — design only; no report endpoint.
 - [Moderation report workflow v2](docs/moderation-report-workflow-v2.md) — privacy-minimizing API and triage contract; no endpoint.
 - [Trusted XML importer v1 design](docs/trusted-xml-importer-v1-design.md) — implementation-ready design; runtime importer remains planned.
 - [Directory discovery UX v2](docs/directory-discovery-ux-v2.md)
-- [Mobile companion backlog v2](docs/mobile-companion-backlog-v2.md) — Flutter implementation not started.
+- [Mobile companion backlog v2](docs/mobile-companion-backlog-v2.md)
 - [Quality/security test matrix, rounds 121–142](docs/quality-security-test-matrix-121-142.md) — test plan, not execution evidence.
 - [Rounds 121–142 development plan](docs/rounds-121-142-development-plan.md)
 - [Execution log, rounds 121–142](docs/rounds-121-142-execution-log.md)
