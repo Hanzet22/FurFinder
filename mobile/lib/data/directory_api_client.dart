@@ -10,8 +10,8 @@ class DirectoryApiException implements Exception {
 }
 
 class DirectoryApiClient {
-  DirectoryApiClient({required Uri baseUri, required http.Client httpClient})
-      : _baseUri = _validateBaseUri(baseUri), _httpClient = httpClient;
+  DirectoryApiClient({required Uri baseUri, required http.Client this._httpClient})
+      : _baseUri = _validateBaseUri(baseUri);
   final Uri _baseUri;
   final http.Client _httpClient;
 
