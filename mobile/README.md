@@ -31,4 +31,4 @@ The origin above is a configuration example, not a claimed live deployment. No p
 
 ## Not implemented
 
-Cursor-driven load-more UI, detail navigation, offline caching, localization, accessibility review, report/correction flow, deep links and store packaging remain future work. This package is a development foundation, not a release candidate.
+Cursor-driven load-more UI and local listing detail navigation are implemented in the current development slice. Offline caching, localization, accessibility review, report/correction flow, deep links and store packaging remain future work. Pagination uses the server-issued opaque cursor unchanged, stops when no next cursor is supplied, deduplicates overlapping listing IDs, and offers a retry action without discarding the already loaded page. This package is a development foundation, not a release candidate.
