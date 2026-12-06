@@ -36,6 +36,35 @@ void main() {
     client.close();
   });
 
+  test('passes the opaque next-page cursor without modifying it', () async {
+    late http.Request captured;
+    const cursor = 'opaque.cursor_token-42';
+    final client = DirectoryApiClient(
+      baseUri: Uri.parse('https://directory.example.org'),
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response(jsonEncode({
+          'data': [listingJson()],
+          'page': {'next_cursor': null, 'has_more': false, 'limit': 20},
+        }), 200);
+      }),
+    );
+    final page = await client.fetchListings(cursor: cursor);
+    expect(captured.method, 'GET');
+    expect(captured.url.queryParameters['cursor'], cursor);
+    expect(page.hasMore, isFalse);
+    client.close();
+  });
+
+  test('rejects overlong cursors before making a request', () {
+    final client = DirectoryApiClient(
+      baseUri: Uri.parse('https://directory.example.org'),
+      httpClient: MockClient((_) async => http.Response('', 200)),
+    );
+    expect(() => client.fetchListings(cursor: 'x' * 513), throwsArgumentError);
+    client.close();
+  });
+
   test('rejects non-HTTPS API origins', () {
     expect(() => DirectoryApiClient(
       baseUri: Uri.parse('http://directory.example.org'),
