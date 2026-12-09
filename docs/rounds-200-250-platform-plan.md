@@ -12,7 +12,7 @@ Turn the existing public-directory web/PWA foundation into a more testable, docu
 
 | Rounds | Workstream | Intended outcome | Release gate |
 |---|---|---|---|
-| 200–205 | API contract | OpenAPI 3.1 contract for existing list/detail routes; contract regression tests | Match actual handlers and public allowlist |
+| 200–205 | API contract | OpenAPI 3.1 contract for existing list/detail routes; cursor and allowlist regression tests | Match actual handlers and public allowlist |
 | 206–211 | Client integration | Typed API boundary, pagination/error behavior review, deep-link contract | No breaking API changes |
 | 212–217 | UX/UI | Responsive discovery states, empty/error/stale/offline patterns, keyboard review | Manual browser and keyboard checks |
 | 218–223 | Web quality | Browser E2E baseline and accessibility automation evaluation | Automation is not a WCAG conformance claim |
@@ -45,17 +45,18 @@ A round is implemented only when the relevant code/config exists. It is tested o
 ## Current implementation status
 
 - Added: privacy-safe observability design for rounds 236–241, covering request-scoped correlation, structured server events, bounded HTTP metrics, redaction tests, retention and access controls. Documentation only; no runtime telemetry, exporter, database changes or visitor tracking.
-- Added: initial Flutter read-only companion foundation for rounds 242–246 under `mobile/`: HTTPS-only public API client, immutable allowlisted models, repository boundary, initial Explore loading/empty/error/retry shell, and synthetic unit tests. No direct Supabase access, credentials, write methods, profile/attendee discovery or private data.
-- Flutter CI workflow is added separately and must pass on the exact PR head before the mobile slice is considered tested. The configured API origin is intentionally not hard-coded; a real approved HTTPS API origin is required at run time.
-- Implemented in the current mobile slice: cursor-driven load-more UI, opaque cursor pass-through, overlap-safe listing deduplication, load-more retry, local listing detail navigation, and synthetic cursor-boundary tests. Exact-head Flutter analyze/test verification is still required.
-- Pending within mobile rounds: offline cache, localization, manual accessibility review, deep links and Android device smoke testing.
-- Implemented: OpenAPI 3.1.1 contract and regression tests (rounds 200–205).
-- Implemented: existing typed directory client and filter-aware cursor pagination reviewed; added explicit offline awareness and retry actions for list and detail failures (rounds 206–217).
+- Added: initial Flutter read-only companion foundation for rounds 242–246 under `mobile/`: HTTPS-only public API client, immutable allowlisted models, repository boundary, Explore states, cursor pagination, overlap-safe deduplication, retry and local detail navigation. No direct Supabase access, credentials or write methods.
+- Added: Flutter CI for stable-channel dependency resolution, analyze and tests. The exact-head workflow must pass before the mobile slice is considered tested.
+- Dependency reproducibility follow-up (#24): the app's `mobile/pubspec.lock` is not yet committed. CI now exports the generated lockfile and `flutter pub deps --json` as a 14-day workflow artifact for review. This is an evidence-collection step only; it does not pin dependencies yet. After reviewing the artifact, commit the actual SDK-generated lockfile and switch CI to `flutter pub get --enforce-lockfile`. Do not fabricate or hand-edit the lockfile.
+- Dependency research confirms official Dart/Flutter guidance: application projects should commit `pubspec.lock`; `--enforce-lockfile` fails if the lock is missing or not an exact valid resolution. See https://docs.flutter.dev/packages-and-plugins/dependency-management and https://dart.dev/tools/pub/cmd/pub-get.
+- Pending within mobile rounds: reviewed lockfile, transitive dependency/license/advisory review, offline cache, localization, manual accessibility review, deep links and Android device smoke testing.
+- Added: OpenAPI 3.1.1 contract and regression tests (rounds 200–205).
+- Added: typed directory client and filter-aware cursor pagination review; explicit offline awareness and retry actions for list and detail failures (rounds 206–217).
 - Added: source-level UX contract tests for pagination, abort-signal wiring, offline events, accessible dialog states and retry controls. These are not browser E2E tests.
 - Added: service-worker lifecycle contract tests for cache version cleanup, activation, network-first navigation fallback and API/moderator exclusions. These are source-level checks, not browser offline runtime verification.
 - Added: Playwright Chromium E2E suite with synthetic fixtures for public listing/detail, offline feedback, retry recovery and an axe scan artifact. The axe scan records findings; it does not claim zero violations or WCAG conformance.
-- CI installs Chromium on Ubuntu 24.04 and runs the browser suite after unit tests and build. The latest exact-head PR workflow run is recorded separately; manual preview verification remains pending.
+- CI installs Chromium on Ubuntu 24.04 and runs the browser suite after unit tests and build. Manual preview verification remains pending.
 - Added: deterministic synthetic public-listing fixture generator (1–100,000 records, seeded) using reserved example.org URLs and no personal fields; regression tests cover determinism, schema shape and bounds.
-- Added: reproducible search workload matrix and measurement protocol. Actual EXPLAIN/ANALYZE execution against isolated local/staging data remains pending under HB-23; no Supabase or production writes were made.
+- Added: reproducible search workload matrix and measurement protocol. Actual EXPLAIN/ANALYZE execution against isolated local/staging data remains pending; no Supabase or production writes were made.
 - Pending: manual keyboard/screen-reader checks, browser cache lifecycle/offline runtime tests, Flutter runtime/device verification and telemetry SDK.
-- Deployment policy: Vercel deployment activity is paused by explicit project instruction until the full implementation and verification gate is complete.
+- Deployment policy: Vercel deployment activity remains paused; no deployment, promotion or production release is authorized.
