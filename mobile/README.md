@@ -14,6 +14,12 @@ Set the HTTPS origin that serves the FurFinder public API:
 
 The origin above is a configuration example, not a claimed live deployment. No production or preview URL is assumed by the source tree.
 
+## Dependency reproducibility
+
+This directory is a runnable application, so its resolved `pubspec.lock` must be reviewed and committed before CI can enforce immutable dependency resolution. The current workflow resolves dependencies and publishes `pubspec.lock` plus `flutter pub deps --json` as a short-lived GitHub Actions artifact to support review. This artifact is evidence for preparing the lockfile; it is not a substitute for committing the reviewed lockfile. Once the lockfile is committed and reviewed, change CI to `flutter pub get --enforce-lockfile`.
+
+Do not run `flutter pub upgrade` as an incidental CI step. Dependency upgrades require a separate reviewed change with a lockfile diff and compatibility checks.
+
 ## Architecture
 
 - lib/data/directory_api_client.dart: stateless HTTPS GET client for the public list and detail routes.
