@@ -148,7 +148,7 @@ packages:
     dependency: transitive
     description:
       name: matcher
-      sha256: "31bd099b47c10cd1aeb55146b57f6f?invalid"
+      sha256: "31bd099b47c10cd1aeb55146a2d46ce0277630ecef3f7dae54ad7873f36696cd"
       url: "https://pub.dev"
     source: hosted
     version: "0.12.20"
@@ -186,11 +186,8 @@ packages:
     version: "1.9.1"
   sky_engine:
     dependency: transitive
-    description:
-      name: sky_engine
-      sha256: ""
-      url: "https://pub.dev"
-    source: hosted
+    description: flutter
+    source: sdk
     version: "0.0.0"
   source_span:
     dependency: transitive
