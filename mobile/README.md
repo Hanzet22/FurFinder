@@ -7,7 +7,7 @@ This is the first read-only Flutter companion foundation. It consumes the same p
 Set the HTTPS origin that serves the FurFinder public API:
 
     cd mobile
-    flutter pub get
+    flutter pub get --enforce-lockfile
     flutter analyze
     flutter test
     flutter run --dart-define=FURFINDER_API_BASE_URL=https://your-approved-furfinder-origin
@@ -16,9 +16,9 @@ The origin above is a configuration example, not a claimed live deployment. No p
 
 ## Dependency reproducibility
 
-This directory is a runnable application, so its resolved `pubspec.lock` must be reviewed and committed before CI can enforce immutable dependency resolution. The current workflow resolves dependencies and publishes `pubspec.lock` plus `flutter pub deps --json` as a short-lived GitHub Actions artifact to support review. This artifact is evidence for preparing the lockfile; it is not a substitute for committing the reviewed lockfile. Once the lockfile is committed and reviewed, change CI to `flutter pub get --enforce-lockfile`.
+This is a runnable application and commits the SDK-generated `pubspec.lock`. CI enforces the committed resolution with `flutter pub get --enforce-lockfile`, then exports `flutter pub deps --json` as short-lived review evidence.
 
-Do not run `flutter pub upgrade` as an incidental CI step. Dependency upgrades require a separate reviewed change with a lockfile diff and compatibility checks.
+Do not run `flutter pub upgrade` as an incidental CI step. Dependency upgrades require a separate reviewed change with a lockfile diff, compatibility checks, license/notice review, and advisory review. See [the dependency review](../docs/flutter-dependency-review.md) for the current resolved graph and the limits of the initial license/advisory pass.
 
 ## Architecture
 
@@ -37,4 +37,4 @@ Do not run `flutter pub upgrade` as an incidental CI step. Dependency upgrades r
 
 ## Not implemented
 
-Cursor-driven load-more UI and local listing detail navigation are implemented in the current development slice. Offline caching, localization, accessibility review, report/correction flow, deep links and store packaging remain future work. Pagination uses the server-issued opaque cursor unchanged, stops when no next cursor is supplied, deduplicates overlapping listing IDs, and offers a retry action without discarding the already loaded page. This package is a development foundation, not a release candidate.
+Offline caching, localization, manual accessibility review, report/correction flow, deep links and store packaging remain future work. Pagination uses the server-issued opaque cursor unchanged, stops when no next cursor is supplied, deduplicates overlapping listing IDs, and offers a retry action without discarding the already loaded page. This package is a development foundation, not a release candidate.
