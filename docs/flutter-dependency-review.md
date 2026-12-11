@@ -30,7 +30,9 @@ This bounded index/search review is not a complete proof that every resolved pac
 
 ## Reproducibility gate
 
-The Flutter workflow now uses:
+The primary Flutter job continues to enforce the committed lockfile. A separate push-only diagnostic job now runs ordinary `flutter pub get` in an isolated runner and uploads the SDK-regenerated lockfile plus dependency graph for review; it does not commit or publish those files automatically. This keeps the enforcement failure visible while producing a valid candidate lockfile.
+
+The exact-head run `48495126405` failed at `flutter pub get --enforce-lockfile`: Pub reported that the committed content hash for `test_api` 0.7.14 did not match the current pub.dev content. Consequently dependency graph export, analyze and tests were skipped. This is a lockfile integrity/registry metadata mismatch, not evidence of a Dart source or test failure. The companion Web CI run `48495126439` passed install, unit tests, build and Playwright E2E on the same head.
 
 ```sh
 flutter pub get --enforce-lockfile
@@ -43,7 +45,7 @@ The lockfile must be regenerated only by the supported Dart/Flutter Pub tooling.
 
 ## Remaining work
 
-- Verify the exact-head workflow after lockfile enforcement.
+- Regenerate the lockfile using the dedicated push-only Flutter SDK diagnostic job, inspect the resulting lockfile diff, then commit it and confirm `--enforce-lockfile` succeeds on the new exact head.
 - Complete transitive package license and notice review.
 - Complete package-by-package advisory and maintenance review.
 - Keep the mobile app read-only and public-API-only; do not add analytics, tracking, privileged Supabase access, or profile enrichment.
