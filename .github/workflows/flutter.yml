@@ -66,6 +66,12 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Record Flutter and Dart toolchain versions
+        run: |
+          flutter --version
+          dart --version
+      - name: Repair hosted package cache before lockfile refresh
+        run: dart pub cache repair
       - name: Resolve current registry metadata for lockfile refresh
         run: flutter pub get
       - name: Export refreshed dependency graph
