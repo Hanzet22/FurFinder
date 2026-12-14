@@ -70,6 +70,30 @@ jobs:
         run: |
           flutter --version
           dart --version
+      - name: Verify pub.dev archive checksum for failing package
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import urllib.request
+
+          metadata_url = "https://pub.dev/api/packages/test_api/versions/0.7.14"
+          with urllib.request.urlopen(metadata_url, timeout=30) as response:
+              metadata = json.load(response)
+
+          archive_url = metadata["archive_url"]
+          expected = metadata["archive_sha256"]
+          with urllib.request.urlopen(archive_url, timeout=60) as response:
+              archive = response.read()
+
+          actual = hashlib.sha256(archive).hexdigest()
+          print(f"package: {metadata['name']} {metadata['version']}")
+          print(f"archive: {archive_url}")
+          print(f"registry_sha256: {expected}")
+          print(f"download_sha256: {actual}")
+          if actual != expected:
+              raise SystemExit("Downloaded archive checksum does not match pub.dev metadata.")
+          PY
       - name: Repair hosted package cache before lockfile refresh
         run: dart pub cache repair
       - name: Resolve current registry metadata for lockfile refresh
