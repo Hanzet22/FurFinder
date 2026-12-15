@@ -77,7 +77,9 @@ jobs:
           import json
           import urllib.request
 
-          metadata_url = "https://pub.dev/api/packages/test_api/versions/0.7.14"
+          package_name = "test_api"
+          package_version = "0.7.14"
+          metadata_url = f"https://pub.dev/api/packages/{package_name}/versions/{package_version}"
           with urllib.request.urlopen(metadata_url, timeout=30) as response:
               metadata = json.load(response)
 
@@ -87,7 +89,7 @@ jobs:
               archive = response.read()
 
           actual = hashlib.sha256(archive).hexdigest()
-          print(f"package: {metadata['name']} {metadata['version']}")
+          print(f"package: {package_name} {metadata.get('version', package_version)}")
           print(f"archive: {archive_url}")
           print(f"registry_sha256: {expected}")
           print(f"download_sha256: {actual}")
