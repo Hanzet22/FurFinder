@@ -49,6 +49,7 @@ jobs:
           path: |
             mobile/pubspec.lock
             mobile/dependency-graph.json
+            mobile/pub-archive-checksum-report.json
           if-no-files-found: warn
           retention-days: 14
 
@@ -89,10 +90,18 @@ jobs:
               archive = response.read()
 
           actual = hashlib.sha256(archive).hexdigest()
-          print(f"package: {package_name} {metadata.get('version', package_version)}")
-          print(f"archive: {archive_url}")
-          print(f"registry_sha256: {expected}")
-          print(f"download_sha256: {actual}")
+          report = {
+              "package": package_name,
+              "version": metadata.get("version", package_version),
+              "archive_url": archive_url,
+              "registry_sha256": expected,
+              "download_sha256": actual,
+              "matches": actual == expected,
+          }
+          with open("pub-archive-checksum-report.json", "w", encoding="utf-8") as report_file:
+              json.dump(report, report_file, indent=2)
+              report_file.write("\n")
+          print(json.dumps(report, indent=2))
           if actual != expected:
               raise SystemExit("Downloaded archive checksum does not match pub.dev metadata.")
           PY
