@@ -49,3 +49,8 @@ Official behavior reference: Pub documents that `--enforce-lockfile` fails when 
 - Complete package-by-package advisory and maintenance review.
 - Keep the mobile app read-only and public-API-only; do not add analytics, tracking, privileged Supabase access, or profile enrichment.
 - No Supabase database operations, production deployment, or merge authorization are included in this review.
+
+
+## 2026-12-16 diagnostic evidence retention
+
+On head `10a6cb61f734c7c516f98ada6c17bdbbfd6a6624`, the corrected `refresh-lockfile-evidence` job completed successfully, including the independent `test_api` archive checksum step, cache repair, ordinary Pub resolution, dependency graph export, and artifact upload. The primary `analyze-and-test` job still failed at `flutter pub get --enforce-lockfile`; analyze and tests were skipped. The prior workflow uploaded lockfile and dependency graph artifacts, but did not persist the checksum comparison as a machine-readable file. The workflow now writes `pub-archive-checksum-report.json` containing the package/version, archive URL, registry SHA-256, downloaded SHA-256, and equality result, and includes it in the diagnostic artifact. This improves reviewability; it does not itself resolve the strict lockfile failure. Do not replace the committed lockfile until the report and Pub failure evidence are reconciled.
