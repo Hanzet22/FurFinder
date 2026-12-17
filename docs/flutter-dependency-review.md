@@ -54,3 +54,31 @@ Official behavior reference: Pub documents that `--enforce-lockfile` fails when 
 ## 2026-12-16 diagnostic evidence retention
 
 On head `10a6cb61f734c7c516f98ada6c17bdbbfd6a6624`, the corrected `refresh-lockfile-evidence` job completed successfully, including the independent `test_api` archive checksum step, cache repair, ordinary Pub resolution, dependency graph export, and artifact upload. The primary `analyze-and-test` job still failed at `flutter pub get --enforce-lockfile`; analyze and tests were skipped. The prior workflow uploaded lockfile and dependency graph artifacts, but did not persist the checksum comparison as a machine-readable file. The workflow now writes `pub-archive-checksum-report.json` containing the package/version, archive URL, registry SHA-256, downloaded SHA-256, and equality result, and includes it in the diagnostic artifact. This improves reviewability; it does not itself resolve the strict lockfile failure. Do not replace the committed lockfile until the report and Pub failure evidence are reconciled.
+
+
+## 2026-12-17 multi-package hash reconciliation
+
+The latest exact-head Flutter PR run inspected for the previous head was run `49743962889` on commit `0bb53f0c2a805139f7a396b2fbcf672cf4d8cfb9` (Flutter 3.50.3 / Dart 3.14.3).
+
+The diagnostic job succeeded. Its independent archive check for `test_api 0.7.14` reported identical values:
+- pub.dev registry archive SHA-256: `0a10344e901e5b2e63819567951cb6a06673ed6b84f40462188ff5a0c41f371f`
+- independently downloaded archive SHA-256: `0a10344e901e5b2e63819567951cb6a06673ed6b84f40462188ff5a0c41f371f`
+
+This proves the tested test_api archive download matched the registry metadata in that run. It does **not** prove that all packages match, nor explain Pub's strict resolver result.
+
+The primary job failed with the exact lockfile mismatch list:
+- `http_parser 4.1.2`
+- `test_api 0.7.14`
+- `lints 5.1.1`
+
+The diagnostic previously checked only test_api, leaving two reported packages unverified. The diagnostic was therefore expanded to independently compare (a) registry archive SHA-256, (b) downloaded archive SHA-256, and (c) the committed lockfile SHA-256 for all three packages. It writes a machine-readable report and fails if any archive or lockfile comparison differs. This is diagnostic-only; the committed lockfile has not been replaced, and strict enforcement remains enabled.
+
+The lockfile refresh artifact from run `49743962889` was inspected. Its package versions and relevant lockfile hashes did not provide a demonstrated correction to the strict mismatch. No lockfile update was accepted from that artifact.
+
+## 2026-12-17 next verification gate
+
+- Run the expanded three-package checksum comparison on the new workflow head.
+- Reconcile each package's registry hash, downloaded archive hash and committed lockfile hash.
+- If all three match but Pub strict enforcement still rejects them, isolate Pub's own content-hash computation and the exact lockfile bytes/toolchain behavior before changing dependencies.
+- Do not hand-edit hashes, suppress strict enforcement, or accept a lockfile refresh without an evidence-backed explanation.
+- Require exact-head Flutter dependency resolution, analyze and tests to pass before closing issue #24.
