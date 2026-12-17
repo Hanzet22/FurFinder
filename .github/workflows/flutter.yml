@@ -76,7 +76,6 @@ jobs:
           python3 - <<'PY'
           import hashlib
           import json
-          import re
           import urllib.request
 
           packages = [
@@ -99,17 +98,28 @@ jobs:
                   archive = response.read()
               download_sha256 = hashlib.sha256(archive).hexdigest()
 
-              package_block = re.search(
-                  rf"(?ms)^  {re.escape(package_name)}:\\n(.*?)(?=^  [^ ]|^sdks:|\\Z)",
-                  lockfile,
+              lock_lines = lockfile.splitlines()
+              package_index = next(
+                  (index for index, line in enumerate(lock_lines) if line == f"  {package_name}:"),
+                  None,
               )
-              if not package_block:
+              if package_index is None:
                   raise SystemExit(f"{package_name} is missing from pubspec.lock")
-              lock_hash_match = re.search(r"(?m)^      sha256: [\\"']?([0-9a-f]{64})", package_block.group(1))
-              if not lock_hash_match:
-                  raise SystemExit(f"{package_name} has no hosted sha256 in pubspec.lock")
 
-              lockfile_sha256 = lock_hash_match.group(1)
+              package_lines = []
+              for line in lock_lines[package_index + 1:]:
+                  if line.startswith("  ") and not line.startswith("    "):
+                      break
+                  package_lines.append(line)
+
+              lock_hash_line = next(
+                  (line for line in package_lines if line.startswith("      sha256: ")),
+                  None,
+              )
+              if lock_hash_line is None:
+                  raise SystemExit(f"{package_name} has no hosted sha256 in pubspec.lock")
+              lockfile_sha256 = lock_hash_line.split(":", 1)[1].strip().strip("\\\"'")
+
               results.append({
                   "package": package_name,
                   "version": metadata.get("version", package_version),
