@@ -71,39 +71,71 @@ jobs:
         run: |
           flutter --version
           dart --version
-      - name: Verify pub.dev archive checksum for failing package
+      - name: Verify pub.dev archive and lockfile hashes for reported packages
         run: |
           python3 - <<'PY'
           import hashlib
           import json
+          import re
           import urllib.request
 
-          package_name = "test_api"
-          package_version = "0.7.14"
-          metadata_url = f"https://pub.dev/api/packages/{package_name}/versions/{package_version}"
-          with urllib.request.urlopen(metadata_url, timeout=30) as response:
-              metadata = json.load(response)
+          packages = [
+              ("http_parser", "4.1.2"),
+              ("lints", "5.1.1"),
+              ("test_api", "0.7.14"),
+          ]
+          lockfile_path = "pubspec.lock"
+          lockfile = open(lockfile_path, encoding="utf-8").read()
+          results = []
 
-          archive_url = metadata["archive_url"]
-          expected = metadata["archive_sha256"]
-          with urllib.request.urlopen(archive_url, timeout=60) as response:
-              archive = response.read()
+          for package_name, package_version in packages:
+              metadata_url = f"https://pub.dev/api/packages/{package_name}/versions/{package_version}"
+              with urllib.request.urlopen(metadata_url, timeout=30) as response:
+                  metadata = json.load(response)
 
-          actual = hashlib.sha256(archive).hexdigest()
+              archive_url = metadata["archive_url"]
+              registry_sha256 = metadata["archive_sha256"]
+              with urllib.request.urlopen(archive_url, timeout=60) as response:
+                  archive = response.read()
+              download_sha256 = hashlib.sha256(archive).hexdigest()
+
+              package_block = re.search(
+                  rf"(?ms)^  {re.escape(package_name)}:\\n(.*?)(?=^  [^ ]|^sdks:|\\Z)",
+                  lockfile,
+              )
+              if not package_block:
+                  raise SystemExit(f"{package_name} is missing from pubspec.lock")
+              lock_hash_match = re.search(r"(?m)^      sha256: [\\"']?([0-9a-f]{64})", package_block.group(1))
+              if not lock_hash_match:
+                  raise SystemExit(f"{package_name} has no hosted sha256 in pubspec.lock")
+
+              lockfile_sha256 = lock_hash_match.group(1)
+              results.append({
+                  "package": package_name,
+                  "version": metadata.get("version", package_version),
+                  "archive_url": archive_url,
+                  "registry_sha256": registry_sha256,
+                  "download_sha256": download_sha256,
+                  "lockfile_sha256": lockfile_sha256,
+                  "archive_matches_registry": download_sha256 == registry_sha256,
+                  "lockfile_matches_registry": lockfile_sha256 == registry_sha256,
+              })
+
           report = {
-              "package": package_name,
-              "version": metadata.get("version", package_version),
-              "archive_url": archive_url,
-              "registry_sha256": expected,
-              "download_sha256": actual,
-              "matches": actual == expected,
+              "toolchain": "Flutter stable (recorded separately in job log)",
+              "checks": results,
+              "all_archive_checks_match": all(item["archive_matches_registry"] for item in results),
+              "all_lockfile_checks_match": all(item["lockfile_matches_registry"] for item in results),
           }
           with open("pub-archive-checksum-report.json", "w", encoding="utf-8") as report_file:
               json.dump(report, report_file, indent=2)
-              report_file.write("\n")
+              report_file.write("\\n")
           print(json.dumps(report, indent=2))
-          if actual != expected:
-              raise SystemExit("Downloaded archive checksum does not match pub.dev metadata.")
+
+          if not report["all_archive_checks_match"]:
+              raise SystemExit("At least one downloaded archive does not match pub.dev metadata.")
+          if not report["all_lockfile_checks_match"]:
+              raise SystemExit("At least one committed lockfile hash differs from pub.dev metadata.")
           PY
       - name: Repair hosted package cache before lockfile refresh
         run: dart pub cache repair
