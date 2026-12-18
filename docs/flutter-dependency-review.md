@@ -82,3 +82,12 @@ The lockfile refresh artifact from run `49743962889` was inspected. Its package 
 - If all three match but Pub strict enforcement still rejects them, isolate Pub's own content-hash computation and the exact lockfile bytes/toolchain behavior before changing dependencies.
 - Do not hand-edit hashes, suppress strict enforcement, or accept a lockfile refresh without an evidence-backed explanation.
 - Require exact-head Flutter dependency resolution, analyze and tests to pass before closing issue #24.
+
+
+## 2026-12-18 checksum reconciliation
+
+The exact-head diagnostic from run `49998069288` exposed a specific committed lockfile defect. For `http_parser 4.1.2` and `lints 5.1.1`, the committed lockfile SHA-256 matched both pub.dev metadata and an independent archive download. For `test_api 0.7.14`, the registry and independently downloaded archive matched each other, but the committed lockfile hash differed: the digest characters around the `...67915...` / `...67951...` segment are transposed. This is direct evidence of a stale/incorrect committed hash for test_api, not evidence of a corrupt pub.dev archive.
+
+The diagnostic previously stopped immediately when the committed lockfile hash differed, preventing its later supported `dart pub cache repair` and ordinary `flutter pub get` steps from generating a corrected candidate. The workflow now treats archive-vs-registry mismatch as a hard stop, but records lockfile-vs-registry mismatch and continues to the isolated SDK-generated refresh artifact. The primary `flutter pub get --enforce-lockfile` job remains strict and unchanged. The generated candidate must be reviewed and committed as a complete Pub-generated lockfile; no hash is hand-edited.
+
+Next gate: inspect the refreshed artifact, confirm only expected resolved metadata changed, commit the SDK-generated lockfile, then require exact-head strict resolution, analyze and tests to pass.
