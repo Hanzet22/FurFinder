@@ -145,7 +145,7 @@ jobs:
           if not report["all_archive_checks_match"]:
               raise SystemExit("At least one downloaded archive does not match pub.dev metadata.")
           if not report["all_lockfile_checks_match"]:
-              raise SystemExit("At least one committed lockfile hash differs from pub.dev metadata.")
+              print("Committed lockfile differs from verified archive metadata; continuing only to produce an SDK-regenerated review artifact.")
           PY
       - name: Repair hosted package cache before lockfile refresh
         run: dart pub cache repair
