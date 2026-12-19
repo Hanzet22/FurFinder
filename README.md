@@ -26,7 +26,13 @@ FurFinder helps people discover furry communities, conventions, artists and crea
 
 The responsive web MVP uses Vite, React, and TypeScript, with TanStack Query managing published-directory state and cursor pagination. The public directory client reads through the same-origin GET /api/v1/listings Vercel Function, which applies bounded filters, signed cursors and an explicit response allowlist. Supabase PostgreSQL remains the source of truth; public listing reads use the publishable key and published-row access controls. Vercel Node.js Functions also provide health, protected listing intake and authenticated moderation. The moderation desk at /moderation verifies Supabase Auth sessions server-side, checks a server-only moderator allowlist, and records publish/reject decisions atomically with an audit event. Elevated credentials stay on the server. The XML v1 contract exists; its trusted importer remains planned.
 
-The web client now also includes a Progressive Web App shell: a web manifest, app icon, production service-worker registration, offline navigation fallback and a deliberately narrow static-asset cache. API and moderator routes are excluded from service-worker caching. Baseline Vercel security response headers are configured; a Content Security Policy remains deferred until all legitimate third-party origins are inventoried.
+The web client includes a Progressive Web App shell: a web manifest, app icon, production service-worker registration, offline navigation fallback and a narrow static-asset cache. API and moderator routes are excluded from service-worker caching. Baseline Vercel security response headers are configured; a Content Security Policy remains deferred until all legitimate third-party origins are inventoried.
+
+The public list and detail endpoints now have a machine-readable OpenAPI 3.1 contract at [openapi/furfinder-public-v1.json](openapi/furfinder-public-v1.json). The contract documents existing handlers; it does not generate them or establish live endpoint conformance.
+
+### Flutter companion foundation
+
+A read-only Flutter package now exists under [mobile/](mobile/README.md). It includes an HTTPS-only public API client, allowlisted immutable directory models, a repository boundary, an initial Explore shell, and synthetic API-client tests. Flutter CI is configured separately. The mobile app has no direct Supabase access, credentials, moderator APIs, or write methods. It is a development foundation, not a release candidate; cursor-driven pagination, detail navigation, offline caching, localization, accessibility review and device testing remain open.
 
 ## Legal, licensing and source transparency
 
@@ -45,6 +51,8 @@ npm install
 npm test
 npm run dev
 ```
+
+For the Flutter companion, see [mobile/README.md](mobile/README.md).
 
 ## Project status
 
@@ -68,25 +76,31 @@ npm run dev
 - [x] Automated request-body unit tests, typecheck, and production build in CI
 - [x] Streaming byte limits for listing submissions and moderation review requests
 - [x] Directory pagination with a load-more control
-- [x] PWA manifest, app icon and privacy-bounded service-worker shell cache (feature branch; CI/preview verification pending)
+- [x] PWA manifest, app icon and privacy-bounded service-worker shell cache (feature branch; exact-head preview/manual verification pending)
 - [x] Baseline security response headers (feature branch; preview response verification pending)
 - [ ] Trusted XML importer runtime
-- [ ] Distributed edge rate limiting, automated end-to-end tests, and full launch review
+- [ ] Distributed edge rate limiting and full launch review
 - [x] Versioned public directory list and detail read APIs with signed keyset cursors (feature branch; release validation remains separate)
+- [x] OpenAPI 3.1 contract for public directory v1 (feature branch; handler parity/live verification pending)
+- [x] Initial Flutter read-only companion foundation (feature branch; exact-head Flutter CI and device verification pending)
 
 ## Engineering and governance documentation
 
+- [Privacy-safe observability design, rounds 236–241](docs/privacy-safe-observability.md) — design only; runtime telemetry is not implemented.
 - [Technology expansion catalogue — 144 entries](docs/technology-expansion-catalogue-143-199.md)
 - [Rounds 143–199 technology delivery plan](docs/rounds-143-199-technology-delivery-plan.md)
+- [Rounds 200–250 platform plan](docs/rounds-200-250-platform-plan.md)
+- [OpenAPI public directory v1 contract](openapi/furfinder-public-v1.json)
 - [PWA and web security implementation](docs/pwa-security-implementation-143-160.md)
 - [Execution log, rounds 143–199](docs/rounds-143-199-execution-log.md)
 - [Global directory API implementation](docs/global-directory-api-implementation.md)
 - [Mobile companion PRD](docs/mobile-app-prd.md)
+- [Flutter companion foundation](mobile/README.md)
 - [Moderation report workflow v1](docs/moderation-report-workflow.md) — design only; no report endpoint.
 - [Moderation report workflow v2](docs/moderation-report-workflow-v2.md) — privacy-minimizing API and triage contract; no endpoint.
 - [Trusted XML importer v1 design](docs/trusted-xml-importer-v1-design.md) — implementation-ready design; runtime importer remains planned.
 - [Directory discovery UX v2](docs/directory-discovery-ux-v2.md)
-- [Mobile companion backlog v2](docs/mobile-companion-backlog-v2.md) — Flutter implementation not started.
+- [Mobile companion backlog v2](docs/mobile-companion-backlog-v2.md)
 - [Quality/security test matrix, rounds 121–142](docs/quality-security-test-matrix-121-142.md) — test plan, not execution evidence.
 - [Rounds 121–142 development plan](docs/rounds-121-142-development-plan.md)
 - [Execution log, rounds 121–142](docs/rounds-121-142-execution-log.md)
