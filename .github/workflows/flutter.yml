@@ -148,7 +148,7 @@ jobs:
           }
           with open("pub-archive-checksum-report.json", "w", encoding="utf-8") as report_file:
               json.dump(report, report_file, indent=2)
-              report_file.write("\\n")
+              report_file.write("\n")
           print(json.dumps(report, indent=2))
 
           if not report["all_archive_checks_match"]:
