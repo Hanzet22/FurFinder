@@ -18,7 +18,7 @@ The origin above is a configuration example, not a claimed live deployment. No p
 
 This is a runnable application and commits the SDK-generated `pubspec.lock`. CI enforces the committed resolution with `flutter pub get --enforce-lockfile`, then exports `flutter pub deps --json` as short-lived review evidence.
 
-Do not run `flutter pub upgrade` as an incidental CI step. Dependency upgrades require a separate reviewed change with a lockfile diff, compatibility checks, license/notice review, and advisory review. See [the dependency review](../docs/flutter-dependency-review.md) for the current resolved graph and the limits of the initial license/advisory pass.
+Do not run `flutter pub upgrade` as an incidental CI step. Dependency upgrades require a separate reviewed change with a lockfile diff, compatibility checks, license/notice review, and advisory review. See [the dependency review](../docs/flutter-dependency-review.md) for the resolved graph and [the automated audit design](../docs/flutter-dependency-audit.md) for Pub license metadata and OSV evidence, including its limitations.
 
 ## Architecture
 
