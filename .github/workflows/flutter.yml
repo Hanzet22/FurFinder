@@ -40,13 +40,15 @@ jobs:
       - name: Export resolved dependency evidence
         run: flutter pub deps --json > dependency-graph.json
       - name: Test dependency audit report semantics
-        run: python3 -m unittest discover -s ../scripts/tests -p 'test_*.py'
-      - name: Audit hosted package licenses and OSV advisories
-        run: python3 ../scripts/audit_flutter_dependencies.py --graph dependency-graph.json --output dependency-audit-report.json
+        run: |
+          python3 -m py_compile ../scripts/audit_flutter_dependencies.py
+          python3 -m unittest discover -s ../scripts/tests -p 'test_*.py'
       - name: Analyze
         run: flutter analyze
       - name: Run tests
         run: flutter test
+      - name: Audit hosted package licenses and OSV advisories
+        run: python3 ../scripts/audit_flutter_dependencies.py --graph dependency-graph.json --output dependency-audit-report.json
       - name: Upload dependency resolution and audit evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -125,7 +127,7 @@ jobs:
               )
               if lock_hash_line is None:
                   raise SystemExit(f"{package_name} has no hosted sha256 in pubspec.lock")
-              lockfile_sha256 = lock_hash_line.split(":", 1)[1].strip().strip("\\\\"'")
+              lockfile_sha256 = lock_hash_line.split(":", 1)[1].strip().strip('"').strip("'")
 
               results.append({
                   "package": package_name,
