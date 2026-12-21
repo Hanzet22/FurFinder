@@ -91,3 +91,14 @@ The exact-head diagnostic from run `49998069288` exposed a specific committed lo
 The diagnostic previously stopped immediately when the committed lockfile hash differed, preventing its later supported `dart pub cache repair` and ordinary `flutter pub get` steps from generating a corrected candidate. The workflow now treats archive-vs-registry mismatch as a hard stop, but records lockfile-vs-registry mismatch and continues to the isolated SDK-generated refresh artifact. The primary `flutter pub get --enforce-lockfile` job remains strict and unchanged. The generated candidate must be reviewed and committed as a complete Pub-generated lockfile; no hash is hand-edited.
 
 Next gate: inspect the refreshed artifact, confirm only expected resolved metadata changed, commit the SDK-generated lockfile, then require exact-head strict resolution, analyze and tests to pass.
+
+
+## 2026-12-21 automated license/advisory audit
+
+Added `scripts/audit_flutter_dependencies.py` and unit tests. The audit reads the exact hosted package names/versions from the Flutter SDK-exported dependency graph, retrieves each version's publisher-declared `pubspec.license` from pub.dev, and queries OSV in one batch using the supported `Pub` ecosystem. It emits `mobile/dependency-audit-report.json` with package-level provenance, declared license metadata, advisory IDs, unknown-license status, and pagination state.
+
+The Flutter workflow now runs the Python audit unit tests, then Flutter analyze/tests, then the external metadata audit. The report is uploaded even if the audit step fails. Network/API errors, response misalignment, incomplete OSV pagination, unknown license declarations, or returned advisory IDs fail the audit step rather than producing a green compliance claim. No package was upgraded and no license was inferred. SDK packages are listed separately; Flutter/Dart SDK notices still need their own review.
+
+The audit is an evidence collector, not a legal determination or a proof of zero vulnerabilities. Declared SPDX expressions and upstream LICENSE/NOTICE texts still need human compatibility review. The exact-head workflow triggered by these changes must be inspected before recording any package findings or closing issue #24.
+
+Official references: [Dart pub deps](https://dart.dev/tools/pub/cmd/pub-deps), [OSV batch query](https://google.github.io/osv.dev/post-v1-querybatch/), and [OSV covered ecosystems](https://google.github.io/osv.dev/data/#covered-ecosystems).
