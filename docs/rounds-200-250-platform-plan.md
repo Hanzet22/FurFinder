@@ -60,3 +60,10 @@ A round is implemented only when the relevant code/config exists. It is tested o
 - Added: reproducible search workload matrix and measurement protocol. Actual EXPLAIN/ANALYZE execution against isolated local/staging data remains pending; no Supabase or production writes were made.
 - Pending: manual keyboard/screen-reader checks, browser cache lifecycle/offline runtime tests, Flutter runtime/device verification and telemetry SDK.
 - Deployment policy: Vercel deployment activity remains paused; no deployment, promotion or production release is authorized.
+
+
+## 2026-12-21 dependency audit implementation checkpoint
+
+Added a hosted Pub dependency audit utility at `scripts/audit_flutter_dependencies.py`, unit tests at `scripts/tests/test_audit_flutter_dependencies.py`, and the procedure/limitations in `docs/flutter-dependency-audit.md`. Flutter CI now tests the audit's report semantics, preserves the strict committed lockfile gate, runs Flutter analyze and tests, then fetches exact-version pub.dev license metadata and submits the hosted graph to OSV's batch API as ecosystem `Pub`. The JSON report is retained as a workflow artifact. Unknown license declarations, advisory IDs, pagination, or metadata/API failures fail the audit step. This is intentionally conservative and does not perform upgrades or legal license compatibility decisions.
+
+The previously inspected Flutter #79 artifact confirms the existing graph shape only (32 hosted packages and 4 SDK packages); it predates this audit and must not be used to claim current license/advisory results. Latest branch head after audit implementation and documentation: `2f71e3fe0fee6e2eed8fab3a09fe9caa3c06eda6`. Exact-head Flutter PR run #92 and Web PR run #401 were in progress at the checkpoint. Continue by reviewing the generated audit report and test outcomes, then manually inspect upstream LICENSE/NOTICE texts and SDK notices. Offline-cache freshness/expiry/purge design remains behind this dependency/governance gate.
