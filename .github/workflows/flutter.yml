@@ -6,6 +6,9 @@ on:
     paths:
       - "mobile/**"
       - "scripts/**"
+      - "docs/flutter-dependency-audit.md"
+      - "docs/flutter-dependency-review.md"
+      - "docs/rounds-200-250-platform-plan.md"
       - ".github/workflows/flutter.yml"
   pull_request:
     branches: [feat/furfinder-rounds-143-199-tech-expansion]
