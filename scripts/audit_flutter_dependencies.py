@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build a provenance-aware license/advisory inventory for the locked Flutter graph.
 
-This tool reads only the SDK-exported dependency graph. It does not change
-pubspec.lock, install packages, or access FurFinder databases.
+Reads only the SDK-exported dependency graph. It never changes pubspec.lock,
+installs packages, or accesses FurFinder databases.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def load_hosted_packages(graph: dict[str, Any]) -> list[dict[str, str]]:
         if not isinstance(name, str) or not isinstance(version, str):
             raise ValueError("Hosted graph entries must include string name and version")
         packages.append({"name": name, "version": version, "kind": item.get("kind", "unknown")})
-    return sorted(packages, key=lambda p: (p["name"], p["version"]))
+    return sorted(packages, key=lambda package: (package["name"], package["version"]))
 
 
 def request_json(url: str, *, payload: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -60,12 +60,16 @@ def build_osv_queries(packages: list[dict[str, str]]) -> list[dict[str, Any]]:
 
 def build_report(graph: dict[str, Any], metadata: list[dict[str, Any]], osv: dict[str, Any]) -> dict[str, Any]:
     packages = load_hosted_packages(graph)
+    if len(metadata) != len(packages):
+        raise ValueError("pub.dev metadata count does not match the hosted dependency graph")
     results = osv.get("results")
     if not isinstance(results, list) or len(results) != len(packages):
         raise ValueError("OSV response count does not match the hosted dependency graph")
 
     inventory = []
     for package, record, advisory_result in zip(packages, metadata, results):
+        if not isinstance(advisory_result, dict):
+            raise ValueError(f"Invalid OSV result for {package['name']}")
         pubspec = record.get("pubspec") or {}
         license_expression = pubspec.get("license")
         advisories = advisory_result.get("vulns") or []
@@ -82,12 +86,12 @@ def build_report(graph: dict[str, Any], metadata: list[dict[str, Any]], osv: dic
             "osv_result_paginated": bool(advisory_result.get("next_page_token")),
         })
 
-    unknown_licenses = [p["name"] for p in inventory if p["license_status"] == "unknown"]
-    findings = [p for p in inventory if p["advisory_ids"]]
-    paginated = [p["name"] for p in inventory if p["osv_result_paginated"]]
+    unknown_licenses = [package["name"] for package in inventory if package["license_status"] == "unknown"]
+    findings = [package for package in inventory if package["advisory_ids"]]
+    paginated = [package["name"] for package in inventory if package["osv_result_paginated"]]
     sdk_packages = [
-        {"name": p.get("name"), "version": p.get("version")}
-        for p in graph.get("packages", []) if p.get("source") == "sdk"
+        {"name": package.get("name"), "version": package.get("version")}
+        for package in graph.get("packages", []) if package.get("source") == "sdk"
     ]
     return {
         "schema_version": 1,
@@ -95,7 +99,7 @@ def build_report(graph: dict[str, Any], metadata: list[dict[str, Any]], osv: dic
         "source_graph": "flutter pub deps --json",
         "sources": {
             "license_metadata": "https://pub.dev/api/packages/{name}/versions/{version}",
-            "advisories": "https://api.osv.dev/v1/querybatch",
+            "advisories": OSV_BATCH_API,
             "advisory_ecosystem": "Pub",
         },
         "summary": {
@@ -103,7 +107,7 @@ def build_report(graph: dict[str, Any], metadata: list[dict[str, Any]], osv: dic
             "declared_license_count": len(inventory) - len(unknown_licenses),
             "unknown_license_count": len(unknown_licenses),
             "packages_with_advisories": len(findings),
-            "advisory_count": sum(len(p["advisory_ids"]) for p in inventory),
+            "advisory_count": sum(len(package["advisory_ids"]) for package in inventory),
             "osv_paginated_packages": paginated,
             "sdk_package_count": len(sdk_packages),
         },
@@ -127,9 +131,8 @@ def audit(graph_path: Path, output_path: Path) -> dict[str, Any]:
     for package in packages:
         url = PUB_VERSION_API.format(name=package["name"], version=package["version"])
         record = request_json(url)
-        returned_version = record.get("version")
-        if returned_version != package["version"]:
-            raise ValueError(f"pub.dev returned {returned_version!r} for {package['name']} {package['version']}")
+        if record.get("version") != package["version"]:
+            raise ValueError(f"pub.dev version mismatch for {package['name']} {package['version']}")
         metadata.append(record)
 
     osv = request_json(OSV_BATCH_API, payload={"queries": build_osv_queries(packages)})
@@ -148,10 +151,15 @@ def main() -> int:
     except (OSError, ValueError, urllib.error.URLError, json.JSONDecodeError) as exc:
         print(f"Dependency audit incomplete: {exc}", file=sys.stderr)
         return 2
-    print(json.dumps(report["summary"], indent=2))
-    if report["summary"]["osv_paginated_packages"]:
-        print("OSV pagination is incomplete; review required.", file=sys.stderr)
+
+    summary = report["summary"]
+    print(json.dumps(summary, indent=2))
+    if summary["osv_paginated_packages"]:
+        print("OSV pagination is incomplete; follow-up queries are required.", file=sys.stderr)
         return 3
+    if summary["unknown_license_count"] or summary["packages_with_advisories"]:
+        print("Dependency audit requires human review; see the generated report.", file=sys.stderr)
+        return 4
     return 0
 
 
