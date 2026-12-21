@@ -1,4 +1,8 @@
+import sys
 import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from audit_flutter_dependencies import build_osv_queries, build_report, load_hosted_packages
 
@@ -44,7 +48,6 @@ class DependencyAuditTests(unittest.TestCase):
         self.assertIsNone(report["hosted_packages"][1]["license_expression"])
 
     def test_report_marks_osv_pagination_as_incomplete(self):
-        packages = load_hosted_packages(self.graph)
         metadata = [{"version": "1.2.3", "pubspec": {}}, {"version": "2.0.0", "pubspec": {}}]
         osv = {"results": [{"vulns": [], "next_page_token": "next"}, {"vulns": []}]}
         report = build_report(self.graph, metadata, osv)
