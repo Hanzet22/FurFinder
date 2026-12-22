@@ -72,17 +72,21 @@ def build_report(graph: dict[str, Any], metadata: list[dict[str, Any]], osv: dic
             raise ValueError(f"Invalid OSV result for {package['name']}")
         pubspec = record.get("pubspec") or {}
         license_expression = pubspec.get("license")
-        advisories = advisory_result.get("vulns") or []
+        advisories = advisory_result.get("vulns", [])
+        if not isinstance(advisories, list):
+            raise ValueError(f"Invalid OSV vulnerabilities list for {package['name']}")
+        advisory_ids = set()
+        for advisory in advisories:
+            if not isinstance(advisory, dict) or not isinstance(advisory.get("id"), str) or not advisory["id"].strip():
+                raise ValueError(f"Malformed OSV advisory entry for {package['name']}")
+            advisory_ids.add(advisory["id"])
         inventory.append({
             **package,
             "license_expression": license_expression if isinstance(license_expression, str) and license_expression.strip() else None,
             "license_status": "declared" if isinstance(license_expression, str) and license_expression.strip() else "unknown",
             "package_page": f"https://pub.dev/packages/{package['name']}/versions/{package['version']}",
             "repository": pubspec.get("repository") or pubspec.get("homepage"),
-            "advisory_ids": sorted({
-                item["id"] for item in advisories
-                if isinstance(item, dict) and isinstance(item.get("id"), str)
-            }),
+            "advisory_ids": sorted(advisory_ids),
             "osv_result_paginated": bool(advisory_result.get("next_page_token")),
         })
 
