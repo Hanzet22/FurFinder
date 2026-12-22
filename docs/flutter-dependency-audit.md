@@ -19,7 +19,7 @@ The audit exits unsuccessfully when:
 - any hosted package has no declared license expression; or
 - OSV returns one or more advisory IDs.
 
-The JSON report is uploaded even when the audit step fails. An advisory is a review finding, not an automatic instruction to upgrade or suppress a package.
+The JSON report is uploaded even when the audit step fails. An advisory is a review finding, not an automatic instruction to upgrade or suppress a package. Malformed OSV response shapes (a non-list `vulns` value or an advisory without a non-empty identifier) are rejected as incomplete evidence rather than silently omitted.
 
 ## Evidence interpretation and limitations
 
