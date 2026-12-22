@@ -58,5 +58,24 @@ class DependencyAuditTests(unittest.TestCase):
             build_report(self.graph, [], {"results": []})
 
 
+    def test_report_rejects_non_list_osv_vulnerabilities(self):
+        metadata = [
+            {"version": "1.2.3", "pubspec": {"license": "BSD-3-Clause"}},
+            {"version": "2.0.0", "pubspec": {"license": "MIT"}},
+        ]
+        osv = {"results": [{"vulns": "not-a-list"}, {"vulns": []}]}
+        with self.assertRaisesRegex(ValueError, "Invalid OSV vulnerabilities list"):
+            build_report(self.graph, metadata, osv)
+
+    def test_report_rejects_advisory_without_identifier(self):
+        metadata = [
+            {"version": "1.2.3", "pubspec": {"license": "BSD-3-Clause"}},
+            {"version": "2.0.0", "pubspec": {"license": "MIT"}},
+        ]
+        osv = {"results": [{"vulns": [{"summary": "missing id"}]}, {"vulns": []}]}
+        with self.assertRaisesRegex(ValueError, "Malformed OSV advisory entry"):
+            build_report(self.graph, metadata, osv)
+
+
 if __name__ == "__main__":
     unittest.main()
