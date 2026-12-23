@@ -2,31 +2,46 @@
 
 ## Scope
 
-The locked Flutter graph exported by `flutter pub deps --json` is the sole input. The reviewed graph for PR #23 head `53496a2960c4caa306d81abfca673f9004d3b80c` contains 36 nodes: 32 hosted Pub packages and 4 Flutter SDK packages.
+The locked Flutter graph exported by `flutter pub deps --json` is the sole dependency inventory input. The reviewed graph for PR #23 head `6248db5639fff5f55189e28e7497a18275348fc5` contains 36 nodes: 32 hosted Pub packages and 4 Flutter SDK packages.
 
-`scripts/audit_flutter_dependencies.py` inventories each hosted package at its exact resolved version. It reads the version-specific `pubspec.license`, package page and repository/homepage from the pub.dev version API, then submits the exact name/version pairs to OSV's batch API using ecosystem `Pub`.
+`scripts/audit_flutter_dependencies.py` inventories each hosted package at its exact resolved version. It reads version-specific pub.dev metadata, verifies the downloaded archive against pub.dev's `archive_sha256`, then inspects license/notice candidate files from that archive without extracting paths to disk. It records each readable file's archive path, byte count, SHA-256 and UTF-8 text. It also submits exact name/version pairs to OSV's batch API using ecosystem `Pub`.
 
-The report is written to `mobile/dependency-audit-report.json` and uploaded with the Flutter dependency evidence artifact. No lockfile, package version, application source, or database is modified.
+## Archive inspection safeguards
 
-## CI behavior
+- Only HTTPS archive URLs supplied by the exact-version pub.dev metadata response are accepted.
+- The downloaded compressed archive is capped at 100 MiB and must match the registry SHA-256 before parsing.
+- Archive inspection is in-memory; no member path is written to the runner filesystem.
+- At most 10,000 archive members are inspected.
+- Candidate license/notice files are limited to recognized `LICENSE*`, `COPYING*` and `NOTICE*` basenames.
+- Each candidate is capped at 256 KiB and the total readable candidate content is capped at 1 MiB per package.
+- Non-regular members are ignored. Oversized, unreadable, non-UTF-8 and over-budget candidates are explicitly marked.
+- Extracted text is evidence only. The tool does not infer an SPDX expression, legal status or compatibility from the file contents.
 
-The Flutter workflow runs the audit after dependency resolution, Python audit unit tests, Flutter analysis and Flutter tests. This ordering preserves useful Flutter test results even when the external metadata audit requires review.
+## Report and CI behavior
+
+The report is written to `mobile/dependency-audit-report.json` and uploaded with the Flutter dependency evidence artifact. It includes publisher-declared metadata, archive integrity evidence, extracted license/notice candidates, OSV identifiers and retrieval time. No lockfile, package version, application source, or database is modified.
+
+The Flutter workflow runs the audit after dependency resolution, Python audit unit tests, Flutter analysis and Flutter tests. The report is uploaded even when the external audit fails.
 
 The audit exits unsuccessfully when:
 - a pub.dev metadata request fails or returns a different version;
-- the OSV batch response is missing or does not align with the graph;
+- an archive URL is not HTTPS, archive SHA-256 metadata is absent, or the downloaded archive hash differs;
+- archive parsing or bounded license evidence collection fails;
+- the OSV batch response is missing, malformed or does not align with the graph;
 - OSV reports a pagination token (the result is incomplete);
-- any hosted package has no declared license expression; or
+- any hosted package has no publisher-declared license expression; or
 - OSV returns one or more advisory IDs.
 
-The JSON report is uploaded even when the audit step fails. An advisory is a review finding, not an automatic instruction to upgrade or suppress a package. Malformed OSV response shapes (a non-list `vulns` value or an advisory without a non-empty identifier) are rejected as incomplete evidence rather than silently omitted.
+An advisory is a review finding, not an automatic instruction to upgrade or suppress a package.
 
 ## Evidence interpretation and limitations
 
-- pub.dev's `pubspec.license` is publisher-provided metadata. It is not independent legal advice or proof that a package's source tree contains the expected license text.
+- pub.dev's `pubspec.license` is publisher-provided metadata, not independent legal advice or proof that the archive contains the expected license text.
+- A readable LICENSE/NOTICE file does not automatically resolve an unknown license expression. A person must review the text and record the legal identification with provenance.
 - SPDX expressions must be checked for compatibility with FurFinder's distribution model, and required license/NOTICE texts must be collected from upstream packages.
-- A missing license field remains `unknown`; no license is inferred from repository badges, package names, or neighboring versions.
+- Missing metadata and missing/unreadable archive files remain unresolved; no license is inferred.
 - OSV queries use exact locked versions and the documented Pub ecosystem. An empty OSV result means no matching indexed advisory was returned at retrieval time, not that a package is vulnerability-free.
+- OSV pagination tokens require per-query follow-up requests; the current audit fails closed rather than silently accepting partial results.
 - SDK packages are listed separately. Flutter and Dart SDK license/notice obligations require a separate SDK distribution review.
 - Package maintenance, publisher provenance, repository activity, and transitive license compatibility still require human review. The automated report is evidence input, not a release attestation.
 
@@ -45,8 +60,10 @@ flutter analyze
 flutter test
 ```
 
-The network audit contacts only the public pub.dev package-version API and OSV batch API. It does not enumerate community members, collect personal data, or access Supabase.
+The network audit contacts only the public pub.dev version/archives and OSV batch APIs. It does not enumerate community members, collect personal data, or access Supabase.
 
 ## Current status
 
-The audit implementation and CI integration have been committed to the existing PR branch. Exact-head GitHub Actions must complete before any claim about the actual package-license coverage or advisory results is made. Issue #24 remains open until the generated report is reviewed, unknown licenses/advisories are resolved or explicitly dispositioned, upstream license notices are checked, and exact-head Flutter verification passes.
+The audit now collects bounded, SHA-256-verified upstream license/notice text from exact locked package archives. The extracted text remains subject to manual review; the tool deliberately does not auto-classify license terms. Exact-head GitHub Actions must pass the new unit tests and regenerate the evidence report before any claim about actual package-license coverage or advisory results is made.
+
+Issue #24 remains open until the generated report is reviewed, unknown licenses/advisories are resolved or explicitly dispositioned, upstream license notices are checked, and exact-head Flutter verification passes.
