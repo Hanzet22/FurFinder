@@ -1,10 +1,17 @@
+import io
 import sys
+import tarfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from audit_flutter_dependencies import build_osv_queries, build_report, load_hosted_packages
+from audit_flutter_dependencies import (
+    build_osv_queries,
+    build_report,
+    extract_license_files,
+    load_hosted_packages,
+)
 
 
 class DependencyAuditTests(unittest.TestCase):
@@ -57,7 +64,6 @@ class DependencyAuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_report(self.graph, [], {"results": []})
 
-
     def test_report_rejects_non_list_osv_vulnerabilities(self):
         metadata = [
             {"version": "1.2.3", "pubspec": {"license": "BSD-3-Clause"}},
@@ -75,6 +81,36 @@ class DependencyAuditTests(unittest.TestCase):
         osv = {"results": [{"vulns": [{"summary": "missing id"}]}, {"vulns": []}]}
         with self.assertRaisesRegex(ValueError, "Malformed OSV advisory entry"):
             build_report(self.graph, metadata, osv)
+
+    def test_extracts_license_text_and_hash_without_writing_archive_paths(self):
+        payload = b"Example license text\n"
+        archive_bytes = io.BytesIO()
+        with tarfile.open(fileobj=archive_bytes, mode="w:gz") as archive:
+            for name, content in [
+                ("package/LICENSE", payload),
+                ("package/README.md", b"not a license"),
+            ]:
+                info = tarfile.TarInfo(name)
+                info.size = len(content)
+                archive.addfile(info, io.BytesIO(content))
+        files = extract_license_files(archive_bytes.getvalue())
+        self.assertEqual(len(files), 1)
+        self.assertEqual(files[0]["path"], "package/LICENSE")
+        self.assertEqual(files[0]["text"], payload.decode())
+        self.assertEqual(files[0]["status"], "read")
+        self.assertEqual(files[0]["byte_count"], len(payload))
+        self.assertEqual(len(files[0]["sha256"]), 64)
+
+    def test_oversized_license_candidate_is_not_read(self):
+        archive_bytes = io.BytesIO()
+        payload = b"x" * (256 * 1024 + 1)
+        with tarfile.open(fileobj=archive_bytes, mode="w:gz") as archive:
+            info = tarfile.TarInfo("package/LICENSE")
+            info.size = len(payload)
+            archive.addfile(info, io.BytesIO(payload))
+        files = extract_license_files(archive_bytes.getvalue())
+        self.assertEqual(files[0]["status"], "oversized")
+        self.assertNotIn("text", files[0])
 
 
 if __name__ == "__main__":
