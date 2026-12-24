@@ -89,3 +89,6 @@ Exact-head Flutter PR run #107 on `cd8521d...`: strict lockfile resolution, depe
 VibeRaven 2.0.2 static review at `cd8521d...` read 19 files and six migrations, reporting 0 critical, high, warning or info findings. This does not inspect or prove the live database. PR #23 remains open, Draft and unmerged; issue #24 remains open. No Supabase access, SQL/migration/DDL/RLS changes, production writes, deployment or personal-data discovery occurred. PostgreSQL FORGE-TS remains untouched.
 
 Next: maintainers must confirm the provisional SPDX mappings, check package-level copyright and NOTICE obligations, review the four Flutter/Dart SDK notices, and decide whether to add a reviewed license-disposition manifest. Only after that review may the automated unknown-license gate be reconsidered. Offline-cache freshness/expiry/purge design remains behind the dependency/governance gate.
+
+
+Research refinement (2026-12-24): Exa, Parallel and Firecrawl searches of official SPDX and Apache Foundation sources confirmed that BSD-3-Clause has permitted replaceable clause-3 variants and that Apache-2.0 section 4(d) propagates NOTICE attributions when the upstream work includes a NOTICE file. Updated the license evidence review with these nuances. No license gate was relaxed; exact-head checks for the documentation follow-up remain pending.
