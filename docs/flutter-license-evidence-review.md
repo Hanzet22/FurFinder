@@ -75,3 +75,18 @@ References:
 6. Only after the above review should the maintainer decide whether to revise the audit's unknown-license gate or add a separately reviewed license-disposition manifest.
 
 Until those gates are accepted, Issue #24 remains open and the automated audit remains fail-closed. No dependency version, lockfile, runtime code, database or production setting is changed by this evidence document.
+
+
+## Additional matching and NOTICE review notes (2026-12-24)
+
+A second source check against SPDX's license-matching documentation confirms that BSD-3-Clause permits specified replaceable variations in clause 3, including wording naming an organization rather than the generic copyright holder. This supports the *candidate* match for the Dart/Flutter BSD-style texts, but a formal match should still be validated against the SPDX XML template and matching guidelines rather than inferred from a broad keyword search.
+
+The Apache-2.0 candidates were compared with the Apache Software Foundation's canonical Version 2.0 text. Section 4 requires a copy of the license, retention of relevant notices, and—only where the upstream work includes a NOTICE file—propagation of the applicable attribution notices into a readable NOTICE, source/documentation location, or customary generated display. The current package archives exposed LICENSE candidates only; this does not eliminate the need to inspect the corresponding upstream repositories and final distribution contents for package-specific NOTICE material.
+
+Authoritative references:
+- SPDX BSD-3-Clause matching notes: https://spdx.org/licenses/BSD-3-Clause
+- SPDX license matching guidance: https://github.com/spdx/license-list-XML/blob/main/DOCS/license-match.md
+- Apache License 2.0, section 4: https://www.apache.org/licenses/LICENSE-2.0.txt
+- Apache Software Foundation application guidance: https://apache.org/legal/apply-license
+
+The Apache Software Foundation's own project-distribution policies are not automatically assumed to govern every third-party Pub package. The package's actual license and included notices remain the controlling evidence to review.
