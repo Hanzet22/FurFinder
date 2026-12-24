@@ -92,3 +92,10 @@ Next: maintainers must confirm the provisional SPDX mappings, check package-leve
 
 
 Research refinement (2026-12-24): Exa, Parallel and Firecrawl searches of official SPDX and Apache Foundation sources confirmed that BSD-3-Clause has permitted replaceable clause-3 variants and that Apache-2.0 section 4(d) propagates NOTICE attributions when the upstream work includes a NOTICE file. Updated the license evidence review with these nuances. No license gate was relaxed; exact-head checks for the documentation follow-up remain pending.
+
+
+## 2026-12-24 CI path-filter correction
+
+Inspection of `.github/workflows/flutter.yml` found that push triggers included dependency governance documentation, but pull-request path filters only included `mobile/**`, `scripts/**` and the workflow itself. This meant a docs-only dependency review could receive push CI without equivalent PR CI. Updated both path lists to include `docs/flutter-dependency-audit.md`, `docs/flutter-dependency-review.md`, `docs/flutter-license-evidence-review.md` and this roadmap. The change is workflow-only and does not alter app runtime or dependency resolution.
+
+Commit: `7186d4d436f8f320cd3970b209776e6a7a500b90`. Exact-head push CI Web run #425 was queued at the latest check; no Flutter push run or PR-event run had yet been returned for this commit. Do not claim validation until the corresponding runs are retrieved and completed. PR #23 remains open, Draft and unmerged.
