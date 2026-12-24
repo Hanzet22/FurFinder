@@ -8,6 +8,7 @@ on:
       - "scripts/**"
       - "docs/flutter-dependency-audit.md"
       - "docs/flutter-dependency-review.md"
+      - "docs/flutter-license-evidence-review.md"
       - "docs/rounds-200-250-platform-plan.md"
       - ".github/workflows/flutter.yml"
   pull_request:
@@ -15,6 +16,10 @@ on:
     paths:
       - "mobile/**"
       - "scripts/**"
+      - "docs/flutter-dependency-audit.md"
+      - "docs/flutter-dependency-review.md"
+      - "docs/flutter-license-evidence-review.md"
+      - "docs/rounds-200-250-platform-plan.md"
       - ".github/workflows/flutter.yml"
 
 permissions:
