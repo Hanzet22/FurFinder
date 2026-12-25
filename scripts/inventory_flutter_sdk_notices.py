@@ -18,6 +18,12 @@ from typing import Any
 CANDIDATE = re.compile(r"^(LICENSE|LICENCE|NOTICE|COPYING|PATENTS|AUTHORS)([._-].*)?$", re.I)
 MAX_FILE_BYTES = 1024 * 1024
 MAX_TOTAL_BYTES = 4 * 1024 * 1024
+SDK_PACKAGE_DIRS = {
+    "flutter": ("flutter_package", Path("packages/flutter")),
+    "flutter_test": ("flutter_test_package", Path("packages/flutter_test")),
+    "flutter_localizations": ("flutter_localizations_package", Path("packages/flutter_localizations")),
+    "sky_engine": ("sky_engine_package", Path("bin/cache/pkg/sky_engine")),
+}
 
 
 def inventory_root(label: str, root: Path, remaining_budget: int) -> tuple[list[dict[str, Any]], int]:
@@ -69,13 +75,21 @@ def build_report(flutter_root: Path) -> dict[str, Any]:
     root = flutter_root.resolve(strict=True)
     if not root.is_dir():
         raise ValueError("Flutter SDK root must be a directory")
-    dart_root = root / "bin" / "cache" / "dart-sdk"
-    flutter_items, flutter_bytes = inventory_root("flutter_sdk", root, MAX_TOTAL_BYTES)
-    dart_items, dart_bytes = inventory_root("dart_sdk", dart_root, MAX_TOTAL_BYTES - flutter_bytes)
-    items = flutter_items + dart_items
+    roots = [
+        ("flutter_sdk", root),
+        ("dart_sdk", root / "bin" / "cache" / "dart-sdk"),
+    ]
+    roots.extend((label, root / relative) for label, relative in SDK_PACKAGE_DIRS.values())
+
+    items: list[dict[str, Any]] = []
+    total_bytes = 0
+    for label, sdk_root in roots:
+        root_items, consumed = inventory_root(label, sdk_root, MAX_TOTAL_BYTES - total_bytes)
+        items.extend(root_items)
+        total_bytes += consumed
 
     required_roots = {}
-    for label in ("flutter_sdk", "dart_sdk"):
+    for label, _ in roots:
         required_roots[label] = any(
             item.get("root") == label
             and item.get("status") == "read"
@@ -96,7 +110,7 @@ def build_report(flutter_root: Path) -> dict[str, Any]:
             "candidate_count": len(items),
             "readable_count": sum(item.get("status") == "read" for item in items),
             "required_license_roots_present": required_roots,
-            "total_read_bytes": flutter_bytes + dart_bytes,
+            "total_read_bytes": total_bytes,
         },
         "files": items,
         "limitations": [
