@@ -12,18 +12,28 @@ from inventory_flutter_sdk_notices import build_report
 class SdkNoticeInventoryTests(unittest.TestCase):
     def make_sdk(self, root: Path) -> None:
         (root / "LICENSE").write_text("Flutter license evidence\n", encoding="utf-8")
-        dart = root / "bin" / "cache" / "dart-sdk"
-        dart.mkdir(parents=True)
-        (dart / "LICENSE").write_text("Dart license evidence\n", encoding="utf-8")
+        sdk_roots = {
+            "bin/cache/dart-sdk": "Dart license evidence",
+            "packages/flutter": "Flutter package license evidence",
+            "packages/flutter_test": "Flutter test package license evidence",
+            "packages/flutter_localizations": "Flutter localization package license evidence",
+            "bin/cache/pkg/sky_engine": "Sky engine license evidence",
+        }
+        for relative, text in sdk_roots.items():
+            package_root = root / relative
+            package_root.mkdir(parents=True)
+            (package_root / "LICENSE").write_text(text + "\\n", encoding="utf-8")
 
     def test_reads_flutter_and_bundled_dart_license_files(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.make_sdk(root)
             report = build_report(root)
-            self.assertEqual(report["summary"]["readable_count"], 2)
+            self.assertEqual(report["summary"]["readable_count"], 6)
             self.assertEqual(report["summary"]["required_license_roots_present"], {
-                "flutter_sdk": True, "dart_sdk": True
+                "flutter_sdk": True, "dart_sdk": True, "flutter_package": True,
+                "flutter_test_package": True, "flutter_localizations_package": True,
+                "sky_engine_package": True
             })
             self.assertEqual(len(report["files"][0]["sha256"]), 64)
             self.assertIn("text", report["files"][0])
@@ -53,6 +63,10 @@ class SdkNoticeInventoryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "LICENSE").write_text("Flutter license evidence", encoding="utf-8")
+            for relative in ("packages/flutter", "packages/flutter_test", "packages/flutter_localizations", "bin/cache/pkg/sky_engine"):
+                package_root = root / relative
+                package_root.mkdir(parents=True)
+                (package_root / "LICENSE").write_text("SDK package license", encoding="utf-8")
             report = build_report(root)
             self.assertFalse(report["summary"]["required_license_roots_present"]["dart_sdk"])
             self.assertTrue(any(item["status"] == "missing_root" for item in report["files"]))
