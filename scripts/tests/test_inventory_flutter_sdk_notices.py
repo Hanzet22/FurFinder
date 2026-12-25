@@ -32,7 +32,7 @@ class SdkNoticeInventoryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.make_sdk(root)
-            external = root.parent / "external-license.txt"
+            external = root / "external.txt"
             external.write_text("outside", encoding="utf-8")
             (root / "NOTICE").symlink_to(external)
             report = build_report(root)
