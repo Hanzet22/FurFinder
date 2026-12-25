@@ -107,3 +107,13 @@ The current PR head was rechecked before this change. On head `2f3208c7c91db46a2
 Added `scripts/inventory_flutter_sdk_notices.py` and unit tests to collect bounded, hash-addressed top-level notice evidence from the exact Flutter SDK and its bundled Dart SDK. The tool does not recurse, follow symlinks, infer SPDX identifiers or declare compliance. Flutter CI now runs the inventory and uploads `mobile/sdk-notice-report.json`; the new documentation path is included in both push and pull-request filters. The Pub unknown-license gate remains fail-closed.
 
 New SDK notice inventory exact-head CI is pending. The generated SDK report has not yet been inspected. Manual SDK and package notice review remains open, as does maintainer/legal confirmation of the provisional package text matches. No Supabase/database operations, production changes, deployment or merge were performed.
+
+## 2026-12-25 Flutter/Dart SDK package notice inventory refinement
+
+Official Flutter documentation states that root LICENSE files from packages are collected into a NOTICES asset for the application. The Flutter FAQ also identifies the engine's `sky_engine/LICENSE`, while the Flutter tool source documents the bundled `bin/cache/pkg/sky_engine` cache path. The SDK inventory was therefore expanded beyond the two SDK roots to include the four SDK package roots represented by the current Flutter dependency graph: `packages/flutter`, `packages/flutter_test`, `packages/flutter_localizations`, and `bin/cache/pkg/sky_engine`.
+
+The inventory requires readable root license evidence for all six roots (Flutter SDK, Dart SDK and four Flutter SDK packages), remains bounded to 1 MiB per file / 4 MiB total, and does not recurse, follow symlinks, infer license identifiers or declare compliance. Tests were expanded to cover all roots. The SDK report remains pending exact-head CI and manual inspection.
+
+Official references: Flutter [FAQ](https://docs.flutter.dev/resources/faq), [LicenseRegistry implementation](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/foundation/licenses.dart), [engine sky_engine LICENSE](https://github.com/flutter/flutter/blob/master/engine/src/flutter/sky/packages/sky_engine/LICENSE), and the documented [bundled sky_engine cache path](https://github.com/flutter/flutter/issues/18079).
+
+The hosted Pub audit still fails closed for 31 packages with missing publisher-declared license expressions. No license approval or vulnerability-free claim is made. Issue #24 remains open.
