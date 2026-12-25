@@ -9,6 +9,7 @@ on:
       - "docs/flutter-dependency-audit.md"
       - "docs/flutter-dependency-review.md"
       - "docs/flutter-license-evidence-review.md"
+      - "docs/flutter-sdk-notice-review.md"
       - "docs/rounds-200-250-platform-plan.md"
       - ".github/workflows/flutter.yml"
   pull_request:
@@ -49,8 +50,12 @@ jobs:
         run: flutter pub deps --json > dependency-graph.json
       - name: Test dependency audit report semantics
         run: |
-          python3 -m py_compile ../scripts/audit_flutter_dependencies.py
+          python3 -m py_compile ../scripts/audit_flutter_dependencies.py ../scripts/inventory_flutter_sdk_notices.py
           python3 -m unittest discover -s ../scripts/tests -p 'test_*.py'
+      - name: Inventory Flutter and Dart SDK notice evidence
+        run: |
+          flutter_root="$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")"
+          python3 ../scripts/inventory_flutter_sdk_notices.py --flutter-root "$flutter_root" --output sdk-notice-report.json
       - name: Analyze
         run: flutter analyze
       - name: Run tests
@@ -66,6 +71,7 @@ jobs:
             mobile/pubspec.lock
             mobile/dependency-graph.json
             mobile/dependency-audit-report.json
+            mobile/sdk-notice-report.json
             mobile/pub-archive-checksum-report.json
           if-no-files-found: warn
           retention-days: 14
