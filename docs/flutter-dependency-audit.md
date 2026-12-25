@@ -67,3 +67,12 @@ The network audit contacts only the public pub.dev version/archives and OSV batc
 The audit now collects bounded, SHA-256-verified upstream license/notice text from exact locked package archives. The extracted text remains subject to manual review; the tool deliberately does not auto-classify license terms. Exact-head GitHub Actions must pass the new unit tests and regenerate the evidence report before any claim about actual package-license coverage or advisory results is made.
 
 Issue #24 remains open until the generated report is reviewed, unknown licenses/advisories are resolved or explicitly dispositioned, upstream license notices are checked, and exact-head Flutter verification passes.
+
+
+## Flutter and Dart SDK notice inventory
+
+CI also runs `scripts/inventory_flutter_sdk_notices.py` against the exact installed Flutter SDK root and its bundled `bin/cache/dart-sdk` directory. It records top-level LICENSE/LICENCE/NOTICE/COPYING/PATENTS/AUTHORS candidates, their relative paths, byte counts, SHA-256 values and UTF-8 text. The inventory does not recurse, follow symlinks, identify SPDX licenses or make compatibility decisions.
+
+The report is `mobile/sdk-notice-report.json` and is uploaded with the dependency evidence artifact. It requires a readable top-level license file in both SDK roots. The scan is bounded to 1 MiB per file and 4 MiB total. Platform toolchains, nested components and final application-bundle notices remain outside this inventory.
+
+See [Flutter and Dart SDK notice evidence review](flutter-sdk-notice-review.md). A successful inventory is evidence collection only; the Pub unknown-license gate remains unchanged.
