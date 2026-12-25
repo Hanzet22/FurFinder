@@ -20,6 +20,7 @@ on:
       - "docs/flutter-dependency-audit.md"
       - "docs/flutter-dependency-review.md"
       - "docs/flutter-license-evidence-review.md"
+      - "docs/flutter-sdk-notice-review.md"
       - "docs/rounds-200-250-platform-plan.md"
       - ".github/workflows/flutter.yml"
 
@@ -41,6 +42,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
       - name: Set up Flutter stable
+        id: flutter_setup
         uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -52,16 +54,17 @@ jobs:
         run: |
           python3 -m py_compile ../scripts/audit_flutter_dependencies.py ../scripts/inventory_flutter_sdk_notices.py
           python3 -m unittest discover -s ../scripts/tests -p 'test_*.py'
-      - name: Inventory Flutter and Dart SDK notice evidence
-        run: |
-          flutter_root="$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")"
-          python3 ../scripts/inventory_flutter_sdk_notices.py --flutter-root "$flutter_root" --output sdk-notice-report.json
       - name: Analyze
         run: flutter analyze
       - name: Run tests
         run: flutter test
       - name: Audit hosted package licenses and OSV advisories
         run: python3 ../scripts/audit_flutter_dependencies.py --graph dependency-graph.json --output dependency-audit-report.json
+      - name: Inventory Flutter and Dart SDK notice evidence
+        if: always() && steps.flutter_setup.outcome == 'success'
+        run: |
+          flutter_root="$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")"
+          python3 ../scripts/inventory_flutter_sdk_notices.py --flutter-root "$flutter_root" --output sdk-notice-report.json
       - name: Upload dependency resolution and audit evidence
         if: always()
         uses: actions/upload-artifact@v4
