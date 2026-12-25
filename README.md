@@ -96,6 +96,7 @@ For the Flutter companion, see [mobile/README.md](mobile/README.md).
 - [Global directory API implementation](docs/global-directory-api-implementation.md)
 - [Mobile companion PRD](docs/mobile-app-prd.md)
 - [Flutter companion foundation](mobile/README.md)
+- [Flutter/Dart SDK notice evidence review](docs/flutter-sdk-notice-review.md) — bounded raw evidence inventory, not a compliance attestation.
 - [Moderation report workflow v1](docs/moderation-report-workflow.md) — design only; no report endpoint.
 - [Moderation report workflow v2](docs/moderation-report-workflow-v2.md) — privacy-minimizing API and triage contract; no endpoint.
 - [Trusted XML importer v1 design](docs/trusted-xml-importer-v1-design.md) — implementation-ready design; runtime importer remains planned.
