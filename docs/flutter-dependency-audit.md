@@ -76,3 +76,6 @@ CI also runs `scripts/inventory_flutter_sdk_notices.py` against the exact instal
 The report is `mobile/sdk-notice-report.json` and is uploaded with the dependency evidence artifact. It requires a readable top-level license file in both SDK roots. The scan is bounded to 1 MiB per file and 4 MiB total. Platform toolchains, nested components and final application-bundle notices remain outside this inventory.
 
 See [Flutter and Dart SDK notice evidence review](flutter-sdk-notice-review.md). A successful inventory is evidence collection only; the Pub unknown-license gate remains unchanged.
+
+
+The SDK notice inventory covers the Flutter SDK root, bundled Dart SDK root, Flutter framework package, flutter_test package, flutter_localizations package, and bundled sky_engine package. Flutter's LicenseRegistry implementation documents that root LICENSE files from packages are collected into the application's NOTICES asset. See [the SDK notice review](flutter-sdk-notice-review.md). The inventory is raw evidence only and does not establish complete third-party notice coverage or legal compliance.
