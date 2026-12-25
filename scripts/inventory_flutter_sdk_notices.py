@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inventory top-level Flutter and Dart SDK license/notice files as raw evidence.
+"""Inventory top-level Flutter, Dart and Flutter SDK-package license/notice files as raw evidence.
 
 This utility does not identify licenses or decide compatibility. It reads only
 bounded, regular files directly inside the SDK roots and records their hashes.
@@ -99,7 +99,7 @@ def build_report(flutter_root: Path) -> dict[str, Any]:
     return {
         "schema_version": 1,
         "generated_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
-        "scope": "top-level Flutter SDK and bundled Dart SDK license/notice candidates only",
+        "scope": "top-level Flutter SDK, bundled Dart SDK and four Flutter SDK package license/notice candidates",
         "limits": {
             "max_file_bytes": MAX_FILE_BYTES,
             "max_total_bytes": MAX_TOTAL_BYTES,
@@ -115,7 +115,7 @@ def build_report(flutter_root: Path) -> dict[str, Any]:
         "files": items,
         "limitations": [
             "Raw SDK files are evidence only; this report does not identify an SPDX license or provide legal advice.",
-            "Only top-level candidates in the Flutter SDK root and bundled bin/cache/dart-sdk root are inspected.",
+            "Only top-level candidates in the Flutter SDK root, bundled Dart SDK root, and flutter/flutter_test/flutter_localizations/sky_engine package roots are inspected.",
             "Nested third-party components, platform toolchains, Android SDK, Xcode, and final app bundle notices are outside this inventory.",
             "A successful inventory is not a distribution-notice or license-compatibility approval.",
         ],
