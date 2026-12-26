@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Inventory top-level Flutter, Dart and Flutter SDK-package license/notice files as raw evidence.
+"""Inventory bounded Flutter, Dart and SDK-package license/notice files.
 
-This utility does not identify licenses or decide compatibility. It reads only
-bounded, regular files directly inside the SDK roots and records their hashes.
+This utility records raw evidence only. It does not identify licenses or
+decide compatibility. Only the Flutter framework, bundled Dart SDK and
+sky_engine license roots are required; optional SDK packages are reported
+without treating an absent package-root license file as an inventory failure.
 """
 from __future__ import annotations
 
@@ -16,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 CANDIDATE = re.compile(r"^(LICENSE|LICENCE|NOTICE|COPYING|PATENTS|AUTHORS)([._-].*)?$", re.I)
-MAX_FILE_BYTES = 1024 * 1024
+MAX_FILE_BYTES = 2 * 1024 * 1024
 MAX_TOTAL_BYTES = 4 * 1024 * 1024
 SDK_PACKAGE_DIRS = {
     "flutter": ("flutter_package", Path("packages/flutter")),
@@ -24,6 +26,16 @@ SDK_PACKAGE_DIRS = {
     "flutter_localizations": ("flutter_localizations_package", Path("packages/flutter_localizations")),
     "sky_engine": ("sky_engine_package", Path("bin/cache/pkg/sky_engine")),
 }
+REQUIRED_LICENSE_ROOTS = (
+    "flutter_sdk",
+    "dart_sdk",
+    "flutter_package",
+    "sky_engine_package",
+)
+OPTIONAL_PACKAGE_ROOTS = (
+    "flutter_test_package",
+    "flutter_localizations_package",
+)
 
 
 def inventory_root(label: str, root: Path, remaining_budget: int) -> tuple[list[dict[str, Any]], int]:
@@ -71,6 +83,21 @@ def inventory_root(label: str, root: Path, remaining_budget: int) -> tuple[list[
     return entries, consumed
 
 
+def root_license_status(items: list[dict[str, Any]], label: str) -> str:
+    candidates = [
+        item for item in items
+        if item.get("root") == label
+        and Path(item.get("path") or "").name.upper().startswith(("LICENSE", "LICENCE", "COPYING"))
+    ]
+    if any(item.get("status") == "read" for item in candidates):
+        return "readable_license"
+    if any(item.get("status") == "missing_root" for item in items if item.get("root") == label):
+        return "missing_root"
+    if candidates:
+        return "license_candidate_unreadable"
+    return "no_license_candidate"
+
+
 def build_report(flutter_root: Path) -> dict[str, Any]:
     root = flutter_root.resolve(strict=True)
     if not root.is_dir():
@@ -88,16 +115,17 @@ def build_report(flutter_root: Path) -> dict[str, Any]:
         items.extend(root_items)
         total_bytes += consumed
 
-    required_roots = {}
-    for label, _ in roots:
-        required_roots[label] = any(
-            item.get("root") == label
-            and item.get("status") == "read"
-            and Path(item.get("path", "")).name.upper().startswith(("LICENSE", "LICENCE", "COPYING"))
-            for item in items
-        )
+    root_statuses = {label: root_license_status(items, label) for label, _ in roots}
+    required_roots = {
+        label: root_statuses[label] == "readable_license"
+        for label in REQUIRED_LICENSE_ROOTS
+    }
+    optional_roots = {
+        label: root_statuses[label]
+        for label in OPTIONAL_PACKAGE_ROOTS
+    }
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "generated_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
         "scope": "top-level Flutter SDK, bundled Dart SDK and four Flutter SDK package license/notice candidates",
         "limits": {
@@ -110,13 +138,15 @@ def build_report(flutter_root: Path) -> dict[str, Any]:
             "candidate_count": len(items),
             "readable_count": sum(item.get("status") == "read" for item in items),
             "required_license_roots_present": required_roots,
+            "optional_package_roots_status": optional_roots,
             "total_read_bytes": total_bytes,
         },
         "files": items,
         "limitations": [
             "Raw SDK files are evidence only; this report does not identify an SPDX license or provide legal advice.",
-            "Only top-level candidates in the Flutter SDK root, bundled Dart SDK root, and flutter/flutter_test/flutter_localizations/sky_engine package roots are inspected.",
-            "Nested third-party components, platform toolchains, Android SDK, Xcode, and final app bundle notices are outside this inventory.",
+            "Flutter SDK, bundled Dart SDK, Flutter framework package and sky_engine license roots are required; optional test/localization package roots are reported without failing when no root license candidate exists.",
+            "Only top-level candidates are inspected. Nested third-party components, platform toolchains, Android SDK, Xcode, and final app bundle notices are outside this inventory.",
+            "The sky_engine license file can be substantially larger than ordinary package licenses; the per-file bound is 2 MiB and the total bound is 4 MiB.",
             "A successful inventory is not a distribution-notice or license-compatibility approval.",
         ],
     }
@@ -135,10 +165,8 @@ def main() -> int:
         return 2
     print(json.dumps(report["summary"], indent=2))
     if not all(report["summary"]["required_license_roots_present"].values()):
-        print("A readable top-level license file was not found for both SDK roots.", file=sys.stderr)
+        print("A required Flutter, Dart, framework-package or sky_engine license file was not found or could not be read.", file=sys.stderr)
         return 3
-    if report["summary"]["readable_count"] == 0:
-        return 4
     return 0
 
 
