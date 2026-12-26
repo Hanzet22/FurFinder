@@ -1,0 +1,190 @@
+name: Flutter companion CI
+
+on:
+  push:
+    branches: [feat/furfinder-rounds-200-250-platform]
+    paths:
+      - "mobile/**"
+      - "scripts/**"
+      - "docs/flutter-dependency-audit.md"
+      - "docs/flutter-dependency-review.md"
+      - "docs/flutter-license-evidence-review.md"
+      - "docs/flutter-sdk-notice-review.md"
+      - "docs/rounds-200-250-platform-plan.md"
+      - ".github/workflows/flutter.yml"
+  pull_request:
+    branches: [feat/furfinder-rounds-143-199-tech-expansion]
+    paths:
+      - "mobile/**"
+      - "scripts/**"
+      - "docs/flutter-dependency-audit.md"
+      - "docs/flutter-dependency-review.md"
+      - "docs/flutter-license-evidence-review.md"
+      - "docs/flutter-sdk-notice-review.md"
+      - "docs/rounds-200-250-platform-plan.md"
+      - ".github/workflows/flutter.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Flutter stable
+        id: flutter_setup
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Resolve dependencies from committed lockfile
+        run: flutter pub get --enforce-lockfile
+      - name: Export resolved dependency evidence
+        run: flutter pub deps --json > dependency-graph.json
+      - name: Test dependency audit report semantics
+        run: |
+          python3 -m py_compile ../scripts/audit_flutter_dependencies.py ../scripts/inventory_flutter_sdk_notices.py
+          python3 -m unittest discover -s ../scripts/tests -p 'test_*.py'
+      - name: Analyze
+        run: flutter analyze
+      - name: Run tests
+        run: flutter test
+      - name: Audit hosted package licenses and OSV advisories
+        run: python3 ../scripts/audit_flutter_dependencies.py --graph dependency-graph.json --output dependency-audit-report.json
+      - name: Inventory Flutter and Dart SDK notice evidence
+        if: always() && steps.flutter_setup.outcome == 'success'
+        run: |
+          flutter_root="$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")"
+          python3 ../scripts/inventory_flutter_sdk_notices.py --flutter-root "$flutter_root" --output sdk-notice-report.json
+      - name: Upload dependency resolution and audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-dependency-evidence-${{ github.run_id }}
+          path: |
+            mobile/pubspec.lock
+            mobile/dependency-graph.json
+            mobile/dependency-audit-report.json
+            mobile/sdk-notice-report.json
+            mobile/pub-archive-checksum-report.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  refresh-lockfile-evidence:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Record Flutter and Dart toolchain versions
+        run: |
+          flutter --version
+          dart --version
+      - name: Verify pub.dev archive and lockfile hashes for reported packages
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import urllib.request
+
+          packages = [
+              ("http_parser", "4.1.2"),
+              ("lints", "5.1.1"),
+              ("test_api", "0.7.14"),
+          ]
+          lockfile_path = "pubspec.lock"
+          lockfile = open(lockfile_path, encoding="utf-8").read()
+          results = []
+
+          for package_name, package_version in packages:
+              metadata_url = f"https://pub.dev/api/packages/{package_name}/versions/{package_version}"
+              with urllib.request.urlopen(metadata_url, timeout=30) as response:
+                  metadata = json.load(response)
+
+              archive_url = metadata["archive_url"]
+              registry_sha256 = metadata["archive_sha256"]
+              with urllib.request.urlopen(archive_url, timeout=60) as response:
+                  archive = response.read()
+              download_sha256 = hashlib.sha256(archive).hexdigest()
+
+              lock_lines = lockfile.splitlines()
+              package_index = next(
+                  (index for index, line in enumerate(lock_lines) if line == f"  {package_name}:"),
+                  None,
+              )
+              if package_index is None:
+                  raise SystemExit(f"{package_name} is missing from pubspec.lock")
+
+              package_lines = []
+              for line in lock_lines[package_index + 1:]:
+                  if line.startswith("  ") and not line.startswith("    "):
+                      break
+                  package_lines.append(line)
+
+              lock_hash_line = next(
+                  (line for line in package_lines if line.startswith("      sha256: ")),
+                  None,
+              )
+              if lock_hash_line is None:
+                  raise SystemExit(f"{package_name} has no hosted sha256 in pubspec.lock")
+              lockfile_sha256 = lock_hash_line.split(":", 1)[1].strip().strip('"').strip("'")
+
+              results.append({
+                  "package": package_name,
+                  "version": metadata.get("version", package_version),
+                  "archive_url": archive_url,
+                  "registry_sha256": registry_sha256,
+                  "download_sha256": download_sha256,
+                  "lockfile_sha256": lockfile_sha256,
+                  "archive_matches_registry": download_sha256 == registry_sha256,
+                  "lockfile_matches_registry": lockfile_sha256 == registry_sha256,
+              })
+
+          report = {
+              "toolchain": "Flutter stable (recorded separately in job log)",
+              "checks": results,
+              "all_archive_checks_match": all(item["archive_matches_registry"] for item in results),
+              "all_lockfile_checks_match": all(item["lockfile_matches_registry"] for item in results),
+          }
+          with open("pub-archive-checksum-report.json", "w", encoding="utf-8") as report_file:
+              json.dump(report, report_file, indent=2)
+              report_file.write("\n")
+          print(json.dumps(report, indent=2))
+
+          if not report["all_archive_checks_match"]:
+              raise SystemExit("At least one downloaded archive does not match pub.dev metadata.")
+          if not report["all_lockfile_checks_match"]:
+              print("Committed lockfile differs from verified archive metadata; continuing only to produce an SDK-regenerated review artifact.")
+          PY
+      - name: Repair hosted package cache before lockfile refresh
+        run: dart pub cache repair
+      - name: Resolve current registry metadata for lockfile refresh
+        run: flutter pub get
+      - name: Export refreshed dependency graph
+        run: flutter pub deps --json > dependency-graph.json
+      - name: Upload refreshed lockfile for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-lockfile-refresh-${{ github.run_id }}
+          path: |
+            mobile/pubspec.lock
+            mobile/dependency-graph.json
+          if-no-files-found: error
+          retention-days: 7
