@@ -148,6 +148,34 @@ def build_osv_queries(packages: list[dict[str, str]]) -> list[dict[str, Any]]:
     ]
 
 
+def build_license_text_groups(inventory: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Group readable UTF-8 license evidence by exact content hash, never by SPDX guess."""
+    groups: dict[str, dict[str, Any]] = {}
+    for package in inventory:
+        for item in package.get("license_files", []):
+            digest = item.get("sha256")
+            if item.get("status") != "read" or item.get("encoding") != "utf8":
+                continue
+            if not isinstance(digest, str) or len(digest) != 64:
+                continue
+            group = groups.setdefault(digest, {
+                "sha256": digest,
+                "byte_count": item.get("byte_count"),
+                "package_refs": [],
+            })
+            if group["byte_count"] != item.get("byte_count"):
+                raise ValueError("Identical license SHA-256 evidence has inconsistent byte counts")
+            group["package_refs"].append({
+                "name": package["name"],
+                "version": package["version"],
+                "path": item.get("path"),
+            })
+    return [
+        {**group, "package_refs": sorted(group["package_refs"], key=lambda ref: (ref["name"], ref["version"], ref["path"] or ""))}
+        for _, group in sorted(groups.items())
+    ]
+
+
 def build_report(
     graph: dict[str, Any],
     metadata: list[dict[str, Any]],
@@ -195,6 +223,7 @@ def build_report(
 
     unknown_licenses = [package["name"] for package in inventory if package["license_status"] == "unknown"]
     findings = [package for package in inventory if package["advisory_ids"]]
+    license_text_groups = build_license_text_groups(inventory)
     paginated = [package["name"] for package in inventory if package["osv_result_paginated"]]
     sdk_packages = [
         {"name": package.get("name"), "version": package.get("version")}
@@ -220,8 +249,11 @@ def build_report(
             "advisory_count": sum(len(package["advisory_ids"]) for package in inventory),
             "osv_paginated_packages": paginated,
             "sdk_package_count": len(sdk_packages),
+            "unique_readable_license_text_count": len(license_text_groups),
+            "duplicate_readable_license_text_group_count": sum(len(group["package_refs"]) > 1 for group in license_text_groups),
         },
         "hosted_packages": inventory,
+        "license_text_groups": license_text_groups,
         "sdk_packages": sdk_packages,
         "limitations": [
             "Publisher-declared pubspec license metadata is not an independent legal determination.",
