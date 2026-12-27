@@ -54,6 +54,38 @@ class DependencyAuditTests(unittest.TestCase):
         self.assertEqual(report["hosted_packages"][0]["advisory_ids"], ["GHSA-EXAMPLE-0000"])
         self.assertIsNone(report["hosted_packages"][1]["license_expression"])
 
+    def test_report_groups_identical_license_text_by_sha256_without_classifying_it(self):
+        from audit_flutter_dependencies import build_license_text_groups
+
+        packages = load_hosted_packages(self.graph)
+        evidence = [
+            {"path": "LICENSE", "status": "read", "encoding": "utf8", "sha256": "a" * 64, "byte_count": 12},
+            {"path": "NOTICE", "status": "read", "encoding": "utf8", "sha256": "b" * 64, "byte_count": 20},
+        ]
+        inventory = [
+            {"name": packages[0]["name"], "version": packages[0]["version"], "license_files": evidence[:1]},
+            {"name": packages[1]["name"], "version": packages[1]["version"], "license_files": evidence[:1]},
+        ]
+        groups = build_license_text_groups(inventory)
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]["sha256"], "a" * 64)
+        self.assertEqual(len(groups[0]["package_refs"]), 2)
+        self.assertNotIn("spdx", groups[0])
+        self.assertNotIn("license_expression", groups[0])
+
+    def test_license_text_groups_ignore_unreadable_or_non_utf8_candidates(self):
+        from audit_flutter_dependencies import build_license_text_groups
+
+        inventory = [{
+            "name": "alpha",
+            "version": "1.2.3",
+            "license_files": [
+                {"path": "LICENSE", "status": "oversized", "sha256": "a" * 64, "byte_count": 10},
+                {"path": "COPYING", "status": "read", "encoding": "non_utf8", "sha256": "b" * 64, "byte_count": 10},
+            ],
+        }]
+        self.assertEqual(build_license_text_groups(inventory), [])
+
     def test_report_marks_osv_pagination_as_incomplete(self):
         metadata = [{"version": "1.2.3", "pubspec": {}}, {"version": "2.0.0", "pubspec": {}}]
         osv = {"results": [{"vulns": [], "next_page_token": "next"}, {"vulns": []}]}
