@@ -90,3 +90,8 @@ Authoritative references:
 - Apache Software Foundation application guidance: https://apache.org/legal/apply-license
 
 The Apache Software Foundation's own project-distribution policies are not automatically assumed to govern every third-party Pub package. The package's actual license and included notices remain the controlling evidence to review.
+
+
+## Exact-content fingerprint follow-up (2026-12-27)
+
+The Flutter audit now emits `license_text_groups`, grouping readable UTF-8 license candidates by exact SHA-256. Groups retain every package name, locked version and archive path. This is a deduplication aid for maintainer review only; it does not identify SPDX licenses, establish compatibility, or clear the publisher-metadata gate. Package-level hashes and archive provenance remain authoritative.
