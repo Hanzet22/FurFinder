@@ -34,6 +34,12 @@ The audit exits unsuccessfully when:
 
 An advisory is a review finding, not an automatic instruction to upgrade or suppress a package.
 
+## Exact license-text fingerprint groups
+
+The generated report also groups readable UTF-8 LICENSE/NOTICE candidates by their exact SHA-256 content hash. Each group lists the package/version/path references sharing that byte-identical text and its byte count. This reduces duplicate manual reading while preserving package-level provenance.
+
+Fingerprint grouping is not license identification: it does not assign SPDX identifiers, prove publisher intent, establish legal compatibility, or remove the unknown-license gate. Non-UTF-8 and unreadable candidates are excluded from groups and remain separately represented in each package record.
+
 ## Evidence interpretation and limitations
 
 - pub.dev's `pubspec.license` is publisher-provided metadata, not independent legal advice or proof that the archive contains the expected license text.
