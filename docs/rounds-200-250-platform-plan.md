@@ -98,3 +98,10 @@ Commits for this focused correction: `b46f31c` (inventory behavior), `ed4ad30` (
 5. Keep browser offline runtime checks, manual accessibility/device checks and isolated synthetic EXPLAIN/ANALYZE work as separate release gates.
 
 No Supabase operations, SQL, migrations, DDL, RLS changes, production writes, deployment, merge or personal-data discovery occurred during this milestone. PostgreSQL FORGE-TS remains strictly untouched.
+
+
+## 2026-12-27 license evidence review tooling
+
+Inspected exact-head Flutter PR run #147 and push run #146 for `4ff74a16496acc4cab13cf981d2201ad079a7950`. Strict lockfile resolution, dependency graph export, Python audit report semantics, Flutter analyze and Flutter tests passed. The hosted Pub audit remained failed closed because all 31 hosted packages lacked publisher-declared license expressions; it returned zero advisory IDs and no OSV pagination tokens. The corrected SDK inventory succeeded: all four required roots were readable, including `sky_engine/LICENSE` (1,331,982 bytes); the optional flutter_test and flutter_localizations roots had no top-level license candidate. Web PR #461 and push #460 passed.
+
+Added exact SHA-256 license-text grouping to the audit report, with package/version/path provenance and no SPDX inference. Added regression tests for duplicate text grouping and exclusion of unreadable/non-UTF-8 evidence. Exact-head CI is required for these follow-up commits; no result is claimed yet. Maintainer/legal disposition, package NOTICE obligations and distribution compatibility remain unresolved. Issue #24 remains open; PR #23 remains Draft and unmerged.
