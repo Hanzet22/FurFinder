@@ -176,6 +176,68 @@ def build_license_text_groups(inventory: list[dict[str, Any]]) -> list[dict[str,
     ]
 
 
+
+def collect_osv_batch_pages(
+    packages: list[dict[str, str]],
+    first_response: dict[str, Any],
+    *,
+    request_fn=request_json,
+    max_pages: int = 100,
+) -> dict[str, Any]:
+    """Resolve OSV querybatch pagination independently for each package query."""
+    queries = build_osv_queries(packages)
+    results = first_response.get("results")
+    if not isinstance(results, list) or len(results) != len(queries):
+        raise ValueError("OSV response count does not match the hosted dependency graph")
+
+    accumulated: list[list[dict[str, Any]]] = [[] for _ in queries]
+    seen_ids: list[set[str]] = [set() for _ in queries]
+    seen_tokens: list[set[str]] = [set() for _ in queries]
+    pending: dict[int, str] = {}
+
+    def consume(index: int, result: Any) -> None:
+        if not isinstance(result, dict):
+            raise ValueError(f"Invalid OSV result for {packages[index]['name']}")
+        vulns = result.get("vulns", [])
+        if not isinstance(vulns, list):
+            raise ValueError(f"Invalid OSV vulnerabilities list for {packages[index]['name']}")
+        for advisory in vulns:
+            if not isinstance(advisory, dict) or not isinstance(advisory.get("id"), str) or not advisory["id"].strip():
+                raise ValueError(f"Malformed OSV advisory entry for {packages[index]['name']}")
+            advisory_id = advisory["id"]
+            if advisory_id not in seen_ids[index]:
+                seen_ids[index].add(advisory_id)
+                accumulated[index].append(advisory)
+        token = result.get("next_page_token")
+        if token is None:
+            pending.pop(index, None)
+        elif not isinstance(token, str) or not token:
+            raise ValueError(f"Invalid OSV pagination token for {packages[index]['name']}")
+        else:
+            if token in seen_tokens[index]:
+                raise ValueError(f"OSV pagination token repeated for {packages[index]['name']}")
+            seen_tokens[index].add(token)
+            pending[index] = token
+
+    for index, result in enumerate(results):
+        consume(index, result)
+
+    page_count = 0
+    while pending:
+        if page_count >= max_pages:
+            raise ValueError(f"OSV pagination exceeded the {max_pages}-page safety limit")
+        page_count += 1
+        indices = sorted(pending)
+        follow_up = [{**queries[index], "page_token": pending[index]} for index in indices]
+        response = request_fn(OSV_BATCH_API, payload={"queries": follow_up})
+        page_results = response.get("results")
+        if not isinstance(page_results, list) or len(page_results) != len(indices):
+            raise ValueError("OSV follow-up response count does not match pending queries")
+        for index, result in zip(indices, page_results):
+            consume(index, result)
+
+    return {"results": [{"vulns": vulns} for vulns in accumulated]}
+
 def build_report(
     graph: dict[str, Any],
     metadata: list[dict[str, Any]],
@@ -280,7 +342,8 @@ def audit(graph_path: Path, output_path: Path) -> dict[str, Any]:
         metadata.append(record)
         archive_evidence.append(inspect_package_archive(package, record))
 
-    osv = request_json(OSV_BATCH_API, payload={"queries": build_osv_queries(packages)})
+    osv_first_page = request_json(OSV_BATCH_API, payload={"queries": build_osv_queries(packages)})
+    osv = collect_osv_batch_pages(packages, osv_first_page)
     report = build_report(graph, metadata, osv, archive_evidence)
     output_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return report
