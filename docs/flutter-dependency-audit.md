@@ -85,3 +85,9 @@ See [Flutter and Dart SDK notice evidence review](flutter-sdk-notice-review.md).
 
 
 The SDK notice inventory covers the Flutter SDK root, bundled Dart SDK root, Flutter framework package, flutter_test package, flutter_localizations package, and bundled sky_engine package. Flutter's LicenseRegistry implementation documents that root LICENSE files from packages are collected into the application's NOTICES asset. See [the SDK notice review](flutter-sdk-notice-review.md). The inventory is raw evidence only and does not establish complete third-party notice coverage or legal compliance.
+
+## OSV batch pagination
+
+The OSV querybatch endpoint paginates each package query independently. The audit now follows only the queries that return next_page_token, passing each token back as that query's page_token. Results are accumulated against their original package index, advisory IDs are deduplicated per package, and the audit fails closed on malformed or misaligned follow-up responses, repeated tokens, or more than 100 follow-up pages.
+
+This behavior follows the official OSV querybatch pagination contract: https://google.github.io/osv.dev/post-v1-querybatch/. A successful first response is not treated as complete while any query has a continuation token. Empty advisory results are still described only as no matching indexed advisory returned for the queried version at retrieval time.
