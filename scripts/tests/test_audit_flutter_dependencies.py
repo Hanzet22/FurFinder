@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from audit_flutter_dependencies import (
     build_osv_queries,
     build_report,
+    collect_osv_batch_pages,
     extract_license_files,
     load_hosted_packages,
 )
@@ -113,6 +114,62 @@ class DependencyAuditTests(unittest.TestCase):
         osv = {"results": [{"vulns": [{"summary": "missing id"}]}, {"vulns": []}]}
         with self.assertRaisesRegex(ValueError, "Malformed OSV advisory entry"):
             build_report(self.graph, metadata, osv)
+
+
+    def test_osv_batch_pagination_follows_only_pending_queries_and_accumulates_pages(self):
+        packages = load_hosted_packages(self.graph)
+        calls = []
+        pages = [
+            {"results": [{"vulns": [{"id": "OSV-1"}]}, {"vulns": [], "next_page_token": "zeta-page-1"}]},
+            {"results": [{"vulns": [{"id": "OSV-2"}], "next_page_token": "zeta-page-2"}]},
+            {"results": [{"vulns": [{"id": "OSV-3"}]}]},
+        ]
+
+        def fake_request(url, *, payload=None):
+            calls.append(payload)
+            return pages.pop(0)
+
+        resolved = collect_osv_batch_pages(
+            packages,
+            {"results": [{"vulns": [{"id": "OSV-1"}]}, {"vulns": [], "next_page_token": "zeta-page-1"}]},
+            request_fn=fake_request,
+        )
+        self.assertEqual([item["id"] for item in resolved["results"][1]["vulns"]], ["OSV-2", "OSV-3"])
+        self.assertEqual(calls[0]["queries"], [{
+            "package": {"name": "zeta", "ecosystem": "Pub"},
+            "version": "2.0.0",
+            "page_token": "zeta-page-1",
+        }])
+        self.assertEqual(calls[1]["queries"][0]["page_token"], "zeta-page-2")
+        self.assertEqual([item["id"] for item in resolved["results"][0]["vulns"]], ["OSV-1"])
+
+    def test_osv_batch_pagination_rejects_repeated_tokens(self):
+        packages = load_hosted_packages(self.graph)
+        with self.assertRaisesRegex(ValueError, "pagination token repeated"):
+            collect_osv_batch_pages(
+                packages,
+                {"results": [{"vulns": [], "next_page_token": "repeat"}, {"vulns": []}]},
+                request_fn=lambda url, *, payload: {"results": [{"vulns": [], "next_page_token": "repeat"}]},
+            )
+
+    def test_osv_batch_pagination_enforces_page_limit(self):
+        packages = load_hosted_packages(self.graph)
+        with self.assertRaisesRegex(ValueError, "safety limit"):
+            collect_osv_batch_pages(
+                packages,
+                {"results": [{"vulns": [], "next_page_token": "page-1"}, {"vulns": []}]},
+                request_fn=lambda url, *, payload: {"results": [{"vulns": [], "next_page_token": "page-2"}]},
+                max_pages=1,
+            )
+
+    def test_osv_batch_pagination_rejects_misaligned_follow_up(self):
+        packages = load_hosted_packages(self.graph)
+        with self.assertRaisesRegex(ValueError, "follow-up response count"):
+            collect_osv_batch_pages(
+                packages,
+                {"results": [{"vulns": [], "next_page_token": "page-1"}, {"vulns": []}]},
+                request_fn=lambda url, *, payload: {"results": []},
+            )
 
     def test_extracts_license_text_and_hash_without_writing_archive_paths(self):
         payload = b"Example license text\n"
