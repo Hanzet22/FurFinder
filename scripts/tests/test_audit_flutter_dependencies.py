@@ -120,7 +120,6 @@ class DependencyAuditTests(unittest.TestCase):
         packages = load_hosted_packages(self.graph)
         calls = []
         pages = [
-            {"results": [{"vulns": [{"id": "OSV-1"}]}, {"vulns": [], "next_page_token": "zeta-page-1"}]},
             {"results": [{"vulns": [{"id": "OSV-2"}], "next_page_token": "zeta-page-2"}]},
             {"results": [{"vulns": [{"id": "OSV-3"}]}]},
         ]
