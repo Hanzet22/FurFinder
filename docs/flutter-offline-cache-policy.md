@@ -91,3 +91,22 @@ Proposed bounded defaults:
 ## Explicit non-goals
 
 No Supabase/database operations, SQL, migrations, RLS changes, production writes, telemetry, analytics, tracking, automatic public-source imports, or deployment. PostgreSQL FORGE-TS and any ambiguous database remain strictly out of scope.
+
+
+## HTTP semantics and platform storage notes
+
+The proposal must follow the origin's explicit cache directives rather than inventing freshness from local timestamps alone. RFC 9111 defines freshness from response age and explicit `max-age` / `Expires` metadata; `ETag` and `Last-Modified` are validators for conditional revalidation. A stale response must not be generated when prohibited by directives such as `no-cache` or `must-revalidate`, unless the protocol explicitly permits it. The app's offline policy is an additional client policy, not permission to override origin restrictions.
+
+This proposal is intentionally stricter than the full HTTP cache model:
+- `no-store`: do not persist response bytes or validators.
+- `private`: do not persist in FurFinder's shared app cache policy, even though RFC 9111 permits storage by a private cache; this is a conservative product choice.
+- `no-cache`: do not serve offline without successful revalidation. If validator metadata is retained for a future online conditional request, it must not be treated as fresh content.
+- `must-revalidate`: do not serve stale content.
+- `max-age`: freshness lifetime is the smaller of origin max-age and the proposed 24-hour client cap.
+- `ETag` / `Last-Modified`: use only if the actual public handler returns them and supports conditional requests; a 304 response refreshes metadata without changing the stored body.
+
+RFC reference: https://www.rfc-editor.org/rfc/rfc9111.html
+
+For a future platform cache adapter, Flutter's path_provider API distinguishes temporary and application-cache directories from durable application-support storage. Its application-cache directory is explicitly intended for recreatable cache files and may be cleared by the platform. The dependency is not added now; storage-adapter selection remains blocked on the existing dependency-license review.
+
+Flutter path_provider API reference: https://pub.dev/documentation/path_provider/latest/path_provider/getApplicationCacheDirectory.html
