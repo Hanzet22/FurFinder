@@ -92,7 +92,6 @@ Proposed bounded defaults:
 
 No Supabase/database operations, SQL, migrations, RLS changes, production writes, telemetry, analytics, tracking, automatic public-source imports, or deployment. PostgreSQL FORGE-TS and any ambiguous database remain strictly out of scope.
 
-
 ## HTTP semantics and platform storage notes
 
 The proposal must follow the origin's explicit cache directives rather than inventing freshness from local timestamps alone. RFC 9111 defines freshness from response age and explicit `max-age` / `Expires` metadata; `ETag` and `Last-Modified` are validators for conditional revalidation. A stale response must not be generated when prohibited by directives such as `no-cache` or `must-revalidate`, unless the protocol explicitly permits it. The app's offline policy is an additional client policy, not permission to override origin restrictions.
@@ -110,3 +109,17 @@ RFC reference: https://www.rfc-editor.org/rfc/rfc9111.html
 For a future platform cache adapter, Flutter's path_provider API distinguishes temporary and application-cache directories from durable application-support storage. Its application-cache directory is explicitly intended for recreatable cache files and may be cleared by the platform. The dependency is not added now; storage-adapter selection remains blocked on the existing dependency-license review.
 
 Flutter path_provider API reference: https://pub.dev/documentation/path_provider/latest/path_provider/getApplicationCacheDirectory.html
+
+## 2026-12-30 source-handler cache-header verification
+
+Inspected the feature-branch public list handler (`api/v1/listings.ts`), detail handler (`api/v1/listings/[slug].ts`), and shared response helper (`api/_lib/moderation.ts`). Both public GET handlers construct successful and error JSON responses through the shared `json()` helper. That helper currently sets `Cache-Control: no-store` on every response and does not emit ETag or Last-Modified validators. The method-not-allowed helper also delegates to `json()`, so it is no-store as well.
+
+Consequences:
+- Under the current source contract, the Flutter app must not persist list or detail response bodies or validators.
+- The proposed 24-hour fresh and 7-day stale windows are dormant product defaults, not permission to cache current responses.
+- No conditional revalidation or 304 behavior is currently implemented by these handlers.
+- Do not add a client-side exception or infer permission from route names.
+- Any future change from `no-store` must be a separately reviewed, route-specific public API policy with response-header regression tests and an explicit privacy/security review. Moderator, authentication, submission, and error responses must remain non-cacheable.
+- A source-code inspection is not a deployed-header observation. No deployment or production setting was accessed or changed in this run.
+
+This verification resolves the previous source-inspection question: persistent offline caching is blocked by the current origin response policy, independently of the still-open dependency-license review. The cache implementation must wait for both gates to be dispositioned.
