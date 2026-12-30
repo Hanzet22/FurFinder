@@ -129,3 +129,12 @@ The new design is not a release decision. Confirm actual public API cache header
 Refined the offline-cache policy against RFC 9111 and the Flutter path_provider API. The design now explicitly distinguishes `no-store`, `private`, `no-cache`, `must-revalidate`, `max-age`, ETag and Last-Modified semantics. The proposed app policy is deliberately stricter than RFC permission for private caches and must not override origin restrictions. The design also records that Flutter's application-cache directory is for recreatable cache files and may be cleared by the OS. No persistence dependency or runtime cache was introduced; storage selection remains behind dependency governance and actual public-handler header verification.
 
 References: https://www.rfc-editor.org/rfc/rfc9111.html and https://pub.dev/documentation/path_provider/latest/path_provider/getApplicationCacheDirectory.html
+
+
+## 2026-12-30 public API cache-header verification
+
+Inspected the feature-branch public list handler (`api/v1/listings.ts`), detail handler (`api/v1/listings/[slug].ts`), and shared response helper (`api/_lib/moderation.ts`). Both list and detail handlers route successful and error JSON responses through the shared `json()` helper. The helper sets `Cache-Control: no-store` on every response and emits neither ETag nor Last-Modified. The method-not-allowed helper also delegates to `json()`.
+
+This means the current public API source explicitly prohibits persistence of list/detail response bodies and validators. The proposed offline-cache freshness/stale defaults are not active permissions. No client-side cache exception is allowed. Any future change requires a separately reviewed route-specific public cache policy, response-header regression tests, and explicit privacy/security review; moderation, authentication, submission and error responses must remain non-cacheable. Source inspection does not establish deployed response headers, and no deployment was accessed or changed.
+
+The offline cache implementation is therefore blocked by two independent gates: (1) the current API `no-store` response contract, and (2) unresolved dependency-license/NOTICE review. Keep Issue #24 open and do not add a storage dependency or persistent cache until both gates are dispositioned. This is a documentation/roadmap checkpoint only; no runtime behavior, database, production settings or deployment changed.
