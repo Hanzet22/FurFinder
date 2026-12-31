@@ -138,3 +138,12 @@ Inspected the feature-branch public list handler (`api/v1/listings.ts`), detail 
 This means the current public API source explicitly prohibits persistence of list/detail response bodies and validators. The proposed offline-cache freshness/stale defaults are not active permissions. No client-side cache exception is allowed. Any future change requires a separately reviewed route-specific public cache policy, response-header regression tests, and explicit privacy/security review; moderation, authentication, submission and error responses must remain non-cacheable. Source inspection does not establish deployed response headers, and no deployment was accessed or changed.
 
 The offline cache implementation is therefore blocked by two independent gates: (1) the current API `no-store` response contract, and (2) unresolved dependency-license/NOTICE review. Keep Issue #24 open and do not add a storage dependency or persistent cache until both gates are dispositioned. This is a documentation/roadmap checkpoint only; no runtime behavior, database, production settings or deployment changed.
+
+
+## 2026-12-31 public API no-store regression coverage
+
+Rechecked PR #23, Issue #24, the feature branch and exact-head workflows. The branch head before this change was `2d85c8731ecd9b948f2ffe5d7508fe7f00c8fff6`; PR #23 remains open and Draft, Issue #24 remains open. Web PR #491 and push #490 succeeded. Flutter PR #174 and push #173 failed only at the hosted Pub license audit step; strict lockfile resolution, dependency graph export, Python audit tests, Flutter analyze/tests, SDK notice inventory and evidence upload passed. The separate lockfile-refresh jobs succeeded.
+
+The API response helper in `api/_lib/moderation.ts` remains the single JSON response path and sets `Cache-Control: no-store` plus `X-Content-Type-Options: nosniff`. Added a regression test to `tests/moderation-auth.test.mjs` covering successful JSON, a 503 JSON error, and the 405 method-not-allowed response, including the Allow header. This is test-only: no response policy or runtime behavior changed. The new exact-head CI is required before the regression is considered verified.
+
+The persistent Flutter cache remains blocked by the origin's `no-store` policy and the unresolved 31-package license/NOTICE review. Keep Issue #24 open and the audit fail-closed. No dependency changes, database operations, deployment, production settings changes or merge occurred; PostgreSQL FORGE-TS remains untouched.
