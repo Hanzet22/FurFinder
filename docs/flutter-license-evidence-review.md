@@ -95,3 +95,33 @@ The Apache Software Foundation's own project-distribution policies are not autom
 ## Exact-content fingerprint follow-up (2026-12-27)
 
 The Flutter audit now emits `license_text_groups`, grouping readable UTF-8 license candidates by exact SHA-256. Groups retain every package name, locked version and archive path. This is a deduplication aid for maintainer review only; it does not identify SPDX licenses, establish compatibility, or clear the publisher-metadata gate. Package-level hashes and archive provenance remain authoritative.
+
+
+## Exact-head evidence refresh — 2026-12-31
+
+Source: Flutter companion PR workflow run #176 (`52925132127`) for PR #23, using the PR merge checkout whose merge commit was `67e10be972fc5a75d0696aea6991974715a723ab` and whose feature-branch head was `af005c2570eb815834a412b8921f4e33f9c3b834`. The uploaded artifact is `flutter-dependency-evidence-52925132127` (artifact ID `18313002593`, SHA-256 `4e430cd82768e47a8cb70e30866c3fe2602eb5221344b99e9199f5a38ea1b37a`).
+
+The refreshed `dependency-audit-report.json` was inspected directly:
+
+| Measure | Result |
+|---|---:|
+| Hosted packages | 31 |
+| Publisher-declared license expressions | 0 |
+| Unknown publisher license expressions | 31 |
+| Readable archive LICENSE/NOTICE candidates | 31 |
+| Packages without readable candidate files | 0 |
+| Exact readable-text SHA-256 groups | 16 |
+| Groups shared by multiple packages | 6 |
+| OSV advisory IDs returned | 0 |
+| Packages with remaining OSV pagination | 0 |
+
+The SDK notice report from the same artifact records six readable files totaling 1,342,504 bytes. All four required roots (`flutter_sdk`, `dart_sdk`, `flutter_package`, `sky_engine_package`) are present. Optional `flutter_test` and `flutter_localizations` package roots have no top-level license candidate. The inventory is bounded raw evidence, not complete bundle notice coverage or legal approval.
+
+Exact-head PR workflow outcomes for this evidence refresh:
+- Web CI #494: success, including npm tests, production build and Playwright E2E.
+- Flutter CI #176: failed only at “Audit hosted package licenses and OSV advisories”. Strict lockfile resolution, dependency graph export, Python audit tests, Flutter analyze, Flutter tests, SDK notice inventory, and evidence upload all succeeded.
+- Flutter lockfile-refresh job: success.
+
+The audit failure is expected under the current fail-closed rule because all 31 publisher license expressions remain absent. The readable archive texts and exact fingerprints are evidence for a human reviewer; they do not by themselves establish publisher intent, SPDX identity, compatibility, or notice sufficiency. No license was inferred or approved in this update. Issue #24 remains open.
+
+This refresh supersedes the older run metadata above for current CI evidence; it does not change package versions, lockfile contents, audit behavior, application runtime, database state, or deployment state.
