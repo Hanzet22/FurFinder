@@ -147,3 +147,17 @@ Rechecked PR #23, Issue #24, the feature branch and exact-head workflows. The br
 The API response helper in `api/_lib/moderation.ts` remains the single JSON response path and sets `Cache-Control: no-store` plus `X-Content-Type-Options: nosniff`. Added a regression test to `tests/moderation-auth.test.mjs` covering successful JSON, a 503 JSON error, and the 405 method-not-allowed response, including the Allow header. This is test-only: no response policy or runtime behavior changed. The new exact-head CI is required before the regression is considered verified.
 
 The persistent Flutter cache remains blocked by the origin's `no-store` policy and the unresolved 31-package license/NOTICE review. Keep Issue #24 open and the audit fail-closed. No dependency changes, database operations, deployment, production settings changes or merge occurred; PostgreSQL FORGE-TS remains untouched.
+
+
+## 2027-01-01 exact-head verification checkpoint
+
+Reviewed PR #23, Issue #24, the feature branch, the latest PR workflow jobs and the uploaded Flutter dependency artifact. Feature branch head at inspection: `af005c2570eb815834a412b8921f4e33f9c3b834`.
+
+- Web PR CI #494 (run `52925132109`) succeeded, including unit tests, build and Playwright E2E.
+- Flutter PR CI #176 (run `52925132127`) failed only at the hosted Pub license/OSV audit gate. Strict lockfile resolution, graph export, Python audit tests, Flutter analyze/tests, SDK notice inventory and evidence upload succeeded. The lockfile-refresh job also succeeded.
+- The exact uploaded report contains 31 hosted packages, 31 readable archive license candidates, 0 publisher-declared license expressions, 16 exact text fingerprints (6 shared groups), 0 returned OSV advisory IDs and no outstanding OSV pagination. The SDK report has all four required roots and six readable files totaling 1,342,504 bytes. This is not a legal-compliance or vulnerability-free attestation.
+- Persistent Flutter caching remains blocked by the source API's `Cache-Control: no-store` behavior. No client-side exception is allowed.
+- PR #23 remains open/Draft/unmerged; Issue #24 remains open.
+- No dependency changes, Supabase access, SQL/migrations/RLS, production deployment/settings changes, or personal-data discovery. PostgreSQL FORGE-TS and ambiguous databases remain untouched.
+
+Next priority: complete maintainer/legal review of the exact package license and NOTICE evidence, with explicit package-level disposition. Keep the automated unknown-license gate fail-closed. Only after that governance gate is resolved should the cache roadmap be reconsidered through a separately reviewed public API response policy.
