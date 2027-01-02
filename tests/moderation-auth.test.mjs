@@ -14,7 +14,7 @@ const compiled = ts.transpileModule(source, {
   },
 }).outputText
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`
-const { authenticateUser, authenticateModerator } = await import(moduleUrl)
+const { authenticateUser, authenticateModerator, json, methodNotAllowed } = await import(moduleUrl)
 
 const originalFetch = globalThis.fetch
 const originalEnv = {
@@ -160,4 +160,23 @@ test('denies a verified user with no active moderator record', async () => {
   } finally {
     restoreEnvironment()
   }
+})
+
+
+test('keeps JSON success, error, and method responses non-cacheable', () => {
+  const responses = [
+    json({ ok: true }),
+    json({ ok: false, message: 'Unavailable.' }, 503),
+    methodNotAllowed('GET'),
+  ]
+
+  for (const response of responses) {
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
+  }
+
+  assert.equal(responses[0].status, 200)
+  assert.equal(responses[1].status, 503)
+  assert.equal(responses[2].status, 405)
+  assert.equal(responses[2].headers.get('allow'), 'GET')
 })
